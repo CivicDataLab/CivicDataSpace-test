@@ -13,6 +13,7 @@
 # test serves #543.
 
 import re
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -23,7 +24,7 @@ pytestmark = [
 ]
 
 PUBLICATIONS_QUERY = (
-    "query{publications(includePublic:true, filters:{status:PUBLISHED}){id urlSlug}}"
+    "query{publications(includePublic:true, filters:{status:PUBLISHED}){id urlSlug created}}"
 )
 
 # Every page (including Next.js's built-in not-found boundary) ships with the
@@ -45,10 +46,13 @@ def _title(resp):
 def published_publication(anon_graphql_client):
     body = anon_graphql_client.query(PUBLICATIONS_QUERY)
     records = body.get("publications") or []
+    # Older than an hour: a newer one may be another test's throwaway, deleted
+    # mid-run, and since DataSpaceFrontend#569 a deleted one answers 404.
+    settled = datetime.now(timezone.utc) - timedelta(hours=1)
     for record in records:
-        if record.get("urlSlug"):
+        if record.get("urlSlug") and datetime.fromisoformat(record["created"]) < settled:
             return record
-    pytest.skip("no published publication with a urlSlug on dev to test against")
+    pytest.skip("no published publication with a urlSlug, older than an hour, on dev to test against")
 
 
 def test_publications_listing_page_loads(dev_frontend_client):

@@ -41,10 +41,12 @@ class PublishedItemPage(BasePage):
         except TimeoutException:
             return None
 
-    def open_detail(self, base_url, kind, key, expect_text, timeout=30):
-        """Open /<kind>/<id-or-slug>; wait until `expect_text` or a not-found message shows."""
+    def open_detail(self, base_url, kind, key, expect_text=None, timeout=30):
+        """Open /<kind>/<id-or-slug>; wait until `expect_text` (if given) or a not-found message shows."""
         self.visit(f"{base_url.rstrip('/')}/{DETAIL_PATHS[kind]}/{key}")
-        self._wait_text(lambda t: expect_text in t or any(n in t for n in L.NOT_FOUND_TEXTS), timeout)
+        self._wait_text(
+            lambda t: (expect_text is not None and expect_text in t) or any(n in t for n in L.NOT_FOUND_TEXTS), timeout
+        )
         return self
 
     def open_listing(self, base_url, path, timeout=30, **params):
