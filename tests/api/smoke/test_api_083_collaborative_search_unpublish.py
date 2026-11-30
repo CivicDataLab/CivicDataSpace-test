@@ -32,6 +32,36 @@
 #      -- confirmed live: "Variable '$id' of type 'ID!' used in position
 #      expecting type 'String!'."
 #
+# Fixing those surfaced two more bugs on the next CI run (same PR, run
+# 46348482958), both in how PUBLISH was called, not in PUBLISH itself:
+#   4. PUBLISH/UNPUBLISH were called with the collaborative's `publicId`
+#      (e.g. "fi7bbxwooy2e"), not its `id`. `collaborativeId` is looked up as
+#      a primary key on the backend (`Collaborative.objects.get(id=...)`,
+#      and `ChangeCollaborativePermission.item()` does the same lookup for
+#      the permission check that runs first) -- a `publicId` never matches,
+#      so the permission check silently denies it ("a missing item is
+#      refused like a forbidden one", per `OwnedItemPermission`'s own
+#      docstring on the backend) before the resolver's own "doesn't exist"
+#      branch is ever reached. Confirmed live (anonymously, so unconditionally
+#      denied either way, but the shape matches): passing a numeric-looking
+#      id to `publishCollaborative` returns `{"data": null, "errors":
+#      [{"message": "You don't have permission to change this
+#      collaborative", ...}]}`, the same top-level-error, `data: null` shape
+#      as the other bugs here. Fixed by keeping both ids from `createCollaborative`
+#      and using `id` (not `publicId`) for PUBLISH/UNPUBLISH; `publicId` is
+#      still the right field to match against `/api/search/collaborative/`
+#      results (confirmed live: an anonymous GET of that endpoint returns
+#      both `id` and `public_id` per result).
+#   5. Even with the right id, `publishCollaborative` would still refuse: the
+#      backend's `assert_collaborative_ready` (api/services/publish_requirements.py)
+#      requires a sector, an SDG, and a connected dataset or use case before
+#      any collaborative can publish (DataSpaceBackend#310), none of which
+#      `createCollaborative`'s minimal `data` provides. This suite already
+#      has a helper for exactly this, `make_collaborative_publishable` in
+#      tests/api/publish_ready.py, used the same way by
+#      test_api_061_long_summary_publish.py; this file now calls it before
+#      publishing instead of assuming a bare draft is publishable.
+#
 # The read side (search) is the anonymous REST endpoint PR#331's own body
 # names (`/api/search/collaborative/`); only creating/publishing/unpublishing
 # the collaborative needs a token, via `graphql_client_for`.
@@ -42,6 +72,7 @@ import uuid
 import pytest
 
 from tests.api.publications import gql
+from tests.api.publish_ready import make_collaborative_publishable
 
 pytestmark = [pytest.mark.api, pytest.mark.smoke]
 
@@ -92,7 +123,10 @@ def collaborative(owner, owner_id):
     }})
     assert "errors" not in body, f"createCollaborative failed: {body.get('errors')}"
     data = body["data"]["createCollaborative"]
-    return {"public_id": data["publicId"], "title": title}
+    # `id` is what PUBLISH/UNPUBLISH's collaborativeId looks up by (and what the
+    # permission check looks up by first); `public_id` is only what the search
+    # endpoint's results are matched against below.
+    return {"id": data["id"], "public_id": data["publicId"], "title": title}
 
 
 def _search_ids(api_client, title, attempts=4, delay=5):
@@ -103,16 +137,26 @@ def _search_ids(api_client, title, attempts=4, delay=5):
         time.sleep(delay)
 
 
+def _mutation_result(body, field):
+    assert not body.get("errors"), f"{field}: GraphQL errors {body['errors']}"
+    return body["data"][field]
+
+
 def test_unpublished_collaborative_leaves_search(owner, anon_api_client, collaborative):
+    collaborative_id = collaborative["id"]
     public_id, title = collaborative["public_id"], collaborative["title"]
 
-    publish_result = gql(owner, PUBLISH, {"id": public_id})["data"]["publishCollaborative"]
+    # DataSpaceBackend#310: publishing needs a sector, an SDG and a connected
+    # dataset or use case; createCollaborative's bare draft has none of these.
+    make_collaborative_publishable(owner, collaborative_id)
+
+    publish_result = _mutation_result(gql(owner, PUBLISH, {"id": collaborative_id}), "publishCollaborative")
     assert "messages" not in publish_result, f"publishCollaborative failed: {publish_result}"
 
     found = any(public_id in ids for ids in _search_ids(anon_api_client, title))
     assert found, f"published collaborative {public_id} never showed up in search for {title!r}"
 
-    unpublish_result = gql(owner, UNPUBLISH, {"id": public_id})["data"]["unpublishCollaborative"]
+    unpublish_result = _mutation_result(gql(owner, UNPUBLISH, {"id": collaborative_id}), "unpublishCollaborative")
     assert "messages" not in unpublish_result, f"unpublishCollaborative failed: {unpublish_result}"
 
     gone = any(public_id not in ids for ids in _search_ids(anon_api_client, title))
