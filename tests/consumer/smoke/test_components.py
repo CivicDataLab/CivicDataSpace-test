@@ -216,7 +216,14 @@ def test_TC_DS_06_card_opens_dataset_details(dataset_page):
     card = wait_and_capture(dataset_page, "TC_DS_06", *Locators.DATASET_CARD,
                             condition=EC.element_to_be_clickable)
     expected = card.get_attribute("href")
-    card.click()
+    # Selenium's own scroll leaves the card at the bottom edge, where on CI's
+    # fonts the card's description sits over the link's centre. Centred, the
+    # centre is the link; a JS click covers what still overlaps.
+    dataset_page.execute_script("arguments[0].scrollIntoView({block:'center'})", card)
+    try:
+        card.click()
+    except ElementClickInterceptedException:
+        dataset_page.execute_script("arguments[0].click()", card)
     WebDriverWait(dataset_page, 15).until(EC.url_to_be(expected),
                                           message=f"TC_DS_06: card did not open {expected}")
 # ─── SECTORS TAB TESTS ─────────────────────────────────────────────────────────
