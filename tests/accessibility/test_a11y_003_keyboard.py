@@ -9,7 +9,6 @@ A11Y Project: keyboard accessibility, visible focus, skip link, logical tab orde
 
 import pytest
 from selenium.webdriver.common.action_chains import ActionChains
-from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 
 from utils import a11y
@@ -40,6 +39,17 @@ _ACTIVE_DESCRIPTOR = """
 """
 
 
+def _start_tab_walk(driver):
+    """Start tabbing from the top of the page. Clicking <body> would click whatever sits
+    at its centre: on a loaded listing that is a card, which navigates away."""
+    driver.execute_script("document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0)")
+
+
+def _tab(driver):
+    # ActionChains holds no element reference, so a re-render cannot make it stale.
+    ActionChains(driver).send_keys(Keys.TAB).perform()
+
+
 @pytest.mark.parametrize("page_id,path", KEYBOARD_PAGES, ids=KEYBOARD_IDS)
 def test_interactive_elements_are_keyboard_reachable(driver, goto, page_id, path):
     """WCAG 2.1.1 — tabbing must reach a meaningful share of the controls.
@@ -49,12 +59,11 @@ def test_interactive_elements_are_keyboard_reachable(driver, goto, page_id, path
     actually moves through distinct, real elements.
     """
     goto(path)
-    body = driver.find_element(By.TAG_NAME, "body")
-    body.click()
+    _start_tab_walk(driver)
 
     stops = []
     for _ in range(40):
-        body.send_keys(Keys.TAB)
+        _tab(driver)
         el = driver.execute_script(_ACTIVE_DESCRIPTOR)
         if el is None:
             continue
@@ -102,12 +111,11 @@ def test_focused_elements_have_visible_indicator(driver, goto, page_id, path):
     an outline, a ring-style box-shadow, or a border/background change.
     """
     goto(path)
-    body = driver.find_element(By.TAG_NAME, "body")
-    body.click()
+    _start_tab_walk(driver)
 
     checked, invisible = 0, []
     for _ in range(15):
-        body.send_keys(Keys.TAB)
+        _tab(driver)
         info = driver.execute_script("""
             const el = document.activeElement;
             if (!el || el === document.body) return null;
@@ -153,12 +161,11 @@ def test_focused_elements_have_visible_indicator(driver, goto, page_id, path):
 def test_no_keyboard_trap(driver, goto, page_id, path):
     """WCAG 2.1.2 — focus must never get stuck on one element."""
     goto(path)
-    body = driver.find_element(By.TAG_NAME, "body")
-    body.click()
+    _start_tab_walk(driver)
 
     seen, repeats, prev = [], 0, None
     for _ in range(30):
-        body.send_keys(Keys.TAB)
+        _tab(driver)
         el = driver.execute_script(_ACTIVE_DESCRIPTOR)
         sig = None if el is None else (el["tag"], el["text"], el["href"])
         if sig is not None and sig == prev:
@@ -234,12 +241,11 @@ def test_focus_order_follows_visual_order(driver, goto, page_id, path):
     signature of a positive tabindex or a mis-ordered DOM.
     """
     goto(path)
-    driver.find_element(By.TAG_NAME, "body").click()
+    _start_tab_walk(driver)
 
     positions = []
     for _ in range(25):
-        # ActionChains holds no element reference, so a re-render cannot make it stale.
-        ActionChains(driver).send_keys(Keys.TAB).perform()
+        _tab(driver)
         el = driver.execute_script(_ACTIVE_DESCRIPTOR)
         if el:
             # rect.y is relative to the viewport; scrolling while tabbing would fake a jump.
