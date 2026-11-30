@@ -5,12 +5,32 @@
 # datasets/use cases/AI models already do. Before the fix, an unpublished
 # collaborative stayed in the public `/api/search/collaborative/` listing.
 #
-# UNVERIFIED -- not executed, no credentials in this environment (no
-# TEST_EMAIL_1/TEST_PASSWORD_1). Needs an authenticated run to confirm.
-# Collection was checked (1 test collects with no errors). The mutation
-# shapes (createCollaborative(data:), the publish/unpublish payload unions,
-# the user{set:} ownership input) are taken from this environment's live
-# schema introspection, not executed against it.
+# UNVERIFIED -- fix applied but not re-executed, no credentials in this
+# environment (no TEST_EMAIL_1/TEST_PASSWORD_1). Needs an authenticated run
+# to confirm. Collection was checked (1 test collects with no errors). The
+# mutation shapes (createCollaborative(data:), the publish/unpublish payload
+# unions, the user{set:} ownership input) are taken from this environment's
+# live schema introspection, not executed against it.
+#
+# Three bugs were found and fixed after the first CI run (DataSpaceBackend
+# run 46345172683) failed at fixture setup with
+# `TypeError: 'NoneType' object is not subscriptable`, all confirmed against
+# this environment's live schema introspection and the backend source:
+#   1. `owner_id` queried `{ user { id } }` with no arguments. `user` without
+#      `id`/`username` resolves to `null` (it does not default to the caller)
+#      -- confirmed live: an unauthenticated `{ user { id } }` returns
+#      `{"data": {"user": null}}`. The self-lookup query is `me`, as already
+#      used in test_api_072_user_lookup_privacy.py.
+#   2. `createCollaborative`'s `data` did not send `publicId`, which
+#      `CollaborativeInput` requires (`publicId: String!`, no default).
+#      `create_in_organization` (api/schema/create_in_organization.py on the
+#      backend) overwrites it with `""` server-side either way -- the model
+#      then generates a fresh one -- so any string satisfies the schema.
+#   3. `PUBLISH`/`UNPUBLISH` declared `$id: ID!` but `collaborativeId` is
+#      `String!`; GraphQL does not consider `ID` and `String` interchangeable
+#      for variable usage, so this failed query validation before execution
+#      -- confirmed live: "Variable '$id' of type 'ID!' used in position
+#      expecting type 'String!'."
 #
 # The read side (search) is the anonymous REST endpoint PR#331's own body
 # names (`/api/search/collaborative/`); only creating/publishing/unpublishing
@@ -30,8 +50,10 @@ mutation($data: CollaborativeInput!) {
   createCollaborative(data: $data) { id publicId slug status }
 }
 """
+# collaborativeId is String! on the live schema, not ID! -- a variable typed
+# ID! is not an allowed usage for a String! argument position.
 PUBLISH = """
-mutation($id: ID!) {
+mutation($id: String!) {
   publishCollaborative(collaborativeId: $id) {
     ... on TypeCollaborative { id publicId status }
     ... on OperationInfo { messages { message } }
@@ -39,7 +61,7 @@ mutation($id: ID!) {
 }
 """
 UNPUBLISH = """
-mutation($id: ID!) {
+mutation($id: String!) {
   unpublishCollaborative(collaborativeId: $id) {
     ... on TypeCollaborative { id publicId status }
     ... on OperationInfo { messages { message } }
@@ -55,7 +77,7 @@ def owner(graphql_client_for):
 
 @pytest.fixture
 def owner_id(owner):
-    return gql(owner, "{ user { id } }")["data"]["user"]["id"]
+    return gql(owner, "{ me { id } }")["data"]["me"]["id"]
 
 
 @pytest.fixture
@@ -63,7 +85,12 @@ def collaborative(owner, owner_id):
     title = f"test-sync collaborative {uuid.uuid4().hex[:8]}"
     body = gql(owner, CREATE, {"data": {
         "title": title, "summary": "test-sync coverage for #331", "user": {"set": owner_id},
+        # Required by the schema (CollaborativeInput.publicId: String!) but
+        # ignored by the resolver, which always overwrites it with "" so the
+        # model generates a fresh one -- any value satisfies the variable type.
+        "publicId": f"ignored-{uuid.uuid4().hex[:8]}",
     }})
+    assert "errors" not in body, f"createCollaborative failed: {body.get('errors')}"
     data = body["data"]["createCollaborative"]
     return {"public_id": data["publicId"], "title": title}
 
