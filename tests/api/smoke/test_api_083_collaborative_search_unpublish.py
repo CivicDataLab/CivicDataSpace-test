@@ -4,67 +4,6 @@
 # it out of PUBLISHED) now removes it from the search index, the same as
 # datasets/use cases/AI models already do. Before the fix, an unpublished
 # collaborative stayed in the public `/api/search/collaborative/` listing.
-#
-# UNVERIFIED -- fix applied but not re-executed, no credentials in this
-# environment (no TEST_EMAIL_1/TEST_PASSWORD_1). Needs an authenticated run
-# to confirm. Collection was checked (1 test collects with no errors). The
-# mutation shapes (createCollaborative(data:), the publish/unpublish payload
-# unions, the user{set:} ownership input) are taken from this environment's
-# live schema introspection, not executed against it.
-#
-# Three bugs were found and fixed after the first CI run (DataSpaceBackend
-# run 46345172683) failed at fixture setup with
-# `TypeError: 'NoneType' object is not subscriptable`, all confirmed against
-# this environment's live schema introspection and the backend source:
-#   1. `owner_id` queried `{ user { id } }` with no arguments. `user` without
-#      `id`/`username` resolves to `null` (it does not default to the caller)
-#      -- confirmed live: an unauthenticated `{ user { id } }` returns
-#      `{"data": {"user": null}}`. The self-lookup query is `me`, as already
-#      used in test_api_072_user_lookup_privacy.py.
-#   2. `createCollaborative`'s `data` did not send `publicId`, which
-#      `CollaborativeInput` requires (`publicId: String!`, no default).
-#      `create_in_organization` (api/schema/create_in_organization.py on the
-#      backend) overwrites it with `""` server-side either way -- the model
-#      then generates a fresh one -- so any string satisfies the schema.
-#   3. `PUBLISH`/`UNPUBLISH` declared `$id: ID!` but `collaborativeId` is
-#      `String!`; GraphQL does not consider `ID` and `String` interchangeable
-#      for variable usage, so this failed query validation before execution
-#      -- confirmed live: "Variable '$id' of type 'ID!' used in position
-#      expecting type 'String!'."
-#
-# Fixing those surfaced two more bugs on the next CI run (same PR, run
-# 46348482958), both in how PUBLISH was called, not in PUBLISH itself:
-#   4. PUBLISH/UNPUBLISH were called with the collaborative's `publicId`
-#      (e.g. "fi7bbxwooy2e"), not its `id`. `collaborativeId` is looked up as
-#      a primary key on the backend (`Collaborative.objects.get(id=...)`,
-#      and `ChangeCollaborativePermission.item()` does the same lookup for
-#      the permission check that runs first) -- a `publicId` never matches,
-#      so the permission check silently denies it ("a missing item is
-#      refused like a forbidden one", per `OwnedItemPermission`'s own
-#      docstring on the backend) before the resolver's own "doesn't exist"
-#      branch is ever reached. Confirmed live (anonymously, so unconditionally
-#      denied either way, but the shape matches): passing a numeric-looking
-#      id to `publishCollaborative` returns `{"data": null, "errors":
-#      [{"message": "You don't have permission to change this
-#      collaborative", ...}]}`, the same top-level-error, `data: null` shape
-#      as the other bugs here. Fixed by keeping both ids from `createCollaborative`
-#      and using `id` (not `publicId`) for PUBLISH/UNPUBLISH; `publicId` is
-#      still the right field to match against `/api/search/collaborative/`
-#      results (confirmed live: an anonymous GET of that endpoint returns
-#      both `id` and `public_id` per result).
-#   5. Even with the right id, `publishCollaborative` would still refuse: the
-#      backend's `assert_collaborative_ready` (api/services/publish_requirements.py)
-#      requires a sector, an SDG, and a connected dataset or use case before
-#      any collaborative can publish (DataSpaceBackend#310), none of which
-#      `createCollaborative`'s minimal `data` provides. This suite already
-#      has a helper for exactly this, `make_collaborative_publishable` in
-#      tests/api/publish_ready.py, used the same way by
-#      test_api_061_long_summary_publish.py; this file now calls it before
-#      publishing instead of assuming a bare draft is publishable.
-#
-# The read side (search) is the anonymous REST endpoint PR#331's own body
-# names (`/api/search/collaborative/`); only creating/publishing/unpublishing
-# the collaborative needs a token, via `graphql_client_for`.
 
 import time
 import uuid
@@ -91,6 +30,7 @@ mutation($id: String!) {
   }
 }
 """
+DELETE = "mutation($id: String!){ deleteCollaborative(collaborativeId: $id) }"
 UNPUBLISH = """
 mutation($id: String!) {
   unpublishCollaborative(collaborativeId: $id) {
@@ -126,7 +66,8 @@ def collaborative(owner, owner_id):
     # `id` is what PUBLISH/UNPUBLISH's collaborativeId looks up by (and what the
     # permission check looks up by first); `public_id` is only what the search
     # endpoint's results are matched against below.
-    return {"id": data["id"], "public_id": data["publicId"], "title": title}
+    yield {"id": data["id"], "public_id": data["publicId"], "title": title}
+    gql(owner, DELETE, {"id": data["id"]})
 
 
 def _search_ids(api_client, title, attempts=4, delay=5):
