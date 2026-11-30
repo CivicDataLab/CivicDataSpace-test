@@ -19,7 +19,7 @@ pytestmark = pytest.mark.functional
 LICENSE = "CC_BY_4_0_ATTRIBUTION"
 YOUTUBE_ID = "dQw4w9WgXcQ"
 READ = (
-    "query($id: UUID!){ getPublication(publicationId:$id){ title description authors publicationDate license "
+    "query($id: UUID!){ getPublication(publicationId:$id){ title description contributors { id } publicationDate license "
     "externalSourceLink resourceType { id } sectors { id } geographies { id } } }"
 )
 
@@ -46,14 +46,19 @@ def _saved(provider_api, pid):
 
 
 def _my_name(provider_api):
-    """(first name to search the picker with, the full name it lists the person under)."""
-    me = provider_api.gql("{ me { firstName lastName } }")["data"]["me"]
-    return me["firstName"], f"{me['firstName']} {me['lastName']}".strip()
+    """(first name to search the picker with, the full name it lists the person under, user id)."""
+    me = provider_api.gql("{ me { id firstName lastName } }")["data"]["me"]
+    return me["firstName"], f"{me['firstName']} {me['lastName']}".strip(), me["id"]
+
+
+def _contributor_ids(provider_api, pid):
+    return [c["id"] for c in _saved(provider_api, pid)["contributors"]]
 
 
 def _complete(provider_api):
     fields = P.complete_fields(provider_api.client)
     fields["license"] = LICENSE
+    fields["contributorIds"] = [_my_name(provider_api)[2]]
     return fields
 
 
@@ -62,7 +67,7 @@ BLOCKERS = {
     "none": ({}, None),
     "name": ({"title": ""}, "Enter a resource name."),
     "description": ({"description": ""}, "Enter a description."),
-    "contributor": ({"authors": []}, "Add at least one contributor."),
+    "contributor": ({"authors": [], "contributorIds": []}, "Add at least one contributor."),
     "date": ({"publicationDate": None}, "Enter a date."),
     "resource type": ({"resourceTypeId": None}, "Select a resource type."),
     "sector": ({"sectorIds": []}, "Select at least one sector."),
@@ -116,23 +121,23 @@ def test_prv_func_209d_external_link_is_saved(driver, open_listing, provider_api
 
 
 def test_prv_func_209e_contributor_is_added_and_removed(driver, open_listing, provider_api, cleanup):
-    first, me = _my_name(provider_api)
+    first, me, my_id = _my_name(provider_api)
     page, pid, _ = _open(driver, open_listing, provider_api, cleanup, "details")
     page.add_contributor(first)
     assert page.is_connected("Contributors", me), f"{me!r} was not listed after being added"
     page.wait_until_synced()
-    assert _saved(provider_api, pid)["authors"] == [me], "The contributor was not saved"
+    assert _contributor_ids(provider_api, pid) == [my_id], "The contributor was not saved"
 
     page.remove_connected(me)
     assert page.is_text_shown("No contributors added yet."), "Removing the only contributor did not empty the list"
     page.wait_until_synced()
-    assert _saved(provider_api, pid)["authors"] == [], "The removal was not saved"
+    assert _contributor_ids(provider_api, pid) == [], "The removal was not saved"
     page.press_continue()
     assert page.is_text_shown("Add at least one contributor."), "Details did not ask for a contributor again"
 
 
 def test_prv_func_209f_details_are_saved_and_shown_in_review(driver, open_listing, provider_api, cleanup, sector_name):
-    first, me = _my_name(provider_api)
+    first, me, my_id = _my_name(provider_api)
     name = f"zz-auto-pf-{uuid.uuid4().hex[:8]}"
     text = f"Written by an automated test {name}"
     page, pid, _ = _open(driver, open_listing, provider_api, cleanup, "details")
@@ -147,8 +152,8 @@ def test_prv_func_209f_details_are_saved_and_shown_in_review(driver, open_listin
     page.wait_until_synced()
 
     saved = _saved(provider_api, pid)
-    assert (saved["title"], saved["description"], saved["publicationDate"], saved["authors"]) == (
-        name, text, "2024-03-05", [me]), f"The API holds {saved}"
+    assert (saved["title"], saved["description"], saved["publicationDate"], [c["id"] for c in saved["contributors"]]) == (
+        name, text, "2024-03-05", [my_id]), f"The API holds {saved}"
     assert saved["externalSourceLink"] == "https://example.org/source" and saved["license"], f"The API holds {saved}"
     assert saved["resourceType"] and len(saved["sectors"]) == 1 and len(saved["geographies"]) == 1, f"The API holds {saved}"
 
@@ -199,8 +204,8 @@ def test_prv_func_209i_unsupported_file_type_is_ignored(driver, open_listing, pr
 
 
 def test_prv_func_209j_adding_a_contributor_twice_keeps_one(driver, open_listing, provider_api, cleanup):
-    """Hard fail until DataSpaceFrontend#560 is fixed: the second add of the same person is saved as a second author."""
-    first, me = _my_name(provider_api)
+    """DataSpaceFrontend#560: the second add of the same person must not save a second contributor."""
+    first, me, my_id = _my_name(provider_api)
     page, pid, _ = _open(driver, open_listing, provider_api, cleanup, "details")
     page.add_contributor(first)
     assert page.is_connected("Contributors", me), f"{me!r} was not listed after being added"
@@ -209,4 +214,5 @@ def test_prv_func_209j_adding_a_contributor_twice_keeps_one(driver, open_listing
     except Exception:
         pass  # a picker that no longer offers the person is the same refusal
     page.wait_until_synced()
-    assert _saved(provider_api, pid)["authors"] == [me], "The contributor was saved twice (DataSpaceFrontend#560)"
+    # Searching by first name can offer someone else once the person is taken, so count only them.
+    assert _contributor_ids(provider_api, pid).count(my_id) == 1, "The contributor was saved twice (DataSpaceFrontend#560)"
