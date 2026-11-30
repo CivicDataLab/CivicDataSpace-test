@@ -20,7 +20,6 @@ PAGES = PUBLIC_PAGES + [("publications", "/publications")]
 VIEWPORTS = {"phone": (320, 900), "tablet": (768, 1024), "desktop": (1280, 800)}
 # a11y_005 already measures these three at 320px.
 COVERED = {("home", "phone"), ("datasets", "phone"), ("about-us", "phone")}
-# home-tablet fails until DataSpaceFrontend#562 is fixed (the hero column is 60% wide and ends at 848 of 753): a hard fail, not skipped.
 CASES = [pytest.param(p, path, v, id=f"{p}-{v}") for p, path in PAGES for v in VIEWPORTS if (p, v) not in COVERED]
 
 
