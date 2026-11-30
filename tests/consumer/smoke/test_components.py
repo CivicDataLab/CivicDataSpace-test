@@ -11,6 +11,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException, ElementClickInterceptedException
 
 from locators.consumer.locators import Locators
+from locators.consumer.published_item_locators import PublishedItemLocators
 
 pytestmark = pytest.mark.readonly
 
@@ -182,6 +183,11 @@ def dataset_page(driver):
     # The header has no direct Datasets link any more (it sits under Explore),
     # so open the listing page itself.
     driver.get(f"{BASE_URL}/datasets")
+    # The cards render, then move when the listing's results arrive; a click in
+    # between lands on another card (ElementClickIntercepted on CI).
+    WebDriverWait(driver, 30).until(lambda d: any(
+        t in d.find_element(By.TAG_NAME, "body").text for t in PublishedItemLocators.LISTING_SETTLED_TEXTS
+    ))
     return driver
 
 @pytest.mark.smoke
