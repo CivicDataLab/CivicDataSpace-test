@@ -1,6 +1,8 @@
 # pages/consumer/dataset_detail_page.py
+from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
 
 from locators.consumer.dataset_detail_locators import DatasetDetailLocators as L
 from pages.base_page import BasePage
@@ -15,7 +17,23 @@ class DatasetDetailPage(BasePage):
         """Open /datasets/<id>[#hash] and wait until the tabs have rendered."""
         self.visit(f"{base_url.rstrip('/')}/datasets/{dataset_id}{hash}")
         self.find(L.tab("data"))
+        self._wait_until_settled()
         return self
+
+    def _wait_until_settled(self, timeout=15):
+        """The cover and panels stream in after the tabs, moving everything
+        below them; a click in that window lands on the data panel instead
+        (ElementClickIntercepted on CI). Return once the data panel's position
+        and the page height have held for a second."""
+        panel = self.driver.find_element(*L.panel("data"))
+        layout = "return [Math.round(arguments[0].getBoundingClientRect().top + scrollY), document.body.scrollHeight]"
+        seen = []
+        try:
+            WebDriverWait(self.driver, timeout, poll_frequency=0.25).until(
+                lambda d: seen.append(d.execute_script(layout, panel)) or seen[-5:].count(seen[-1]) == 5
+            )
+        except TimeoutException:  # something keeps resizing; go on with what rendered
+            pass
 
     def title(self):
         return self.find((By.XPATH, "//main//h1")).get_attribute("textContent").strip()
