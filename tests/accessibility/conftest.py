@@ -106,13 +106,14 @@ KNOWN_FAILURES.update({
     for p in ("home", "datasets", "sectors", "usecases", "collaboratives")
 })
 # Intermittent: the header row's width depends on when the Bhashini language widget
-# finishes loading, so the same page overflows on one run and not the next (home failed in
-# CI with datasets passing; the reverse happened locally). Not strict, or the passes go red.
+# finishes loading, so home overflows on one run and not the next (4 of 10 CI runs on
+# 2026-11-30). datasets and about-us passed 10 of 10, so they are hard checks again.
+# Not strict, or the passes go red.
 # The profile section's unlabelled file input and low-contrast "Delete account" failed on every
 # local run but passed once in CI (XPASS, run 45175986731), so it is not strict either.
 INTERMITTENT_FAILURES = {
     ("test_text_resizes_to_200_percent", p): f"{FRONTEND}#557: header row overflows at 200% text, depending on load timing"
-    for p in ("home", "datasets", "about-us")
+    for p in ("home",)
 }
 # Same header row, at a 320px viewport (WCAG 1.4.10): 317 > 305 on home in CI, passes locally.
 INTERMITTENT_FAILURES[("test_content_reflows_at_320px", "home")] = (
