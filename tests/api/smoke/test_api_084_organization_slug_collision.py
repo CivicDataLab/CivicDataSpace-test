@@ -6,28 +6,9 @@
 # empty), both as a normal GraphQL error message rather than the database's
 # own IntegrityError text.
 #
-# UNVERIFIED -- fix applied but not re-executed, no credentials in this
-# environment (no TEST_EMAIL_1/TEST_PASSWORD_1). Needs an authenticated run
-# to confirm. Collection was checked (2 tests collect with no errors). The
-# mutation shapes (createOrganization(input:), the OperationInfo/
-# TypeOrganization payload union) are taken from this environment's live
-# schema introspection, not executed against it.
-#
-# `_create` was fixed after the first CI run (DataSpaceBackend run
-# 46345172683) showed both tests failing with
-# `TypeError: 'NoneType' object is not subscriptable`. Confirmed by reading
-# DataSpaceBackend PR#336's own diff: `create_organization` raises a plain
-# `ValueError(name_error)` for both refusal cases, which GraphQL surfaces as
-# a top-level error (`data: null`, `errors: [...]`) rather than through the
-# OperationInfo union member (that union only catches Django's own
-# ValidationError/IntegrityError via `handle_django_errors=True`, not a
-# hand-raised ValueError). The two fixed messages from that PR -- "An
-# organization with this or a very similar name already exists." and
-# "Organization name must contain letters or numbers." -- still satisfy this
-# file's existing lowercase substring assertions, so only `_create` needed
-# to change, not the assertions.
-
-import uuid
+# The messages are matched exactly: before the fix the database's own
+# "duplicate key ... already exists" text came back, which a looser match
+# would accept.
 
 import pytest
 
@@ -35,30 +16,44 @@ from tests.api.publications import gql
 
 pytestmark = [pytest.mark.api, pytest.mark.smoke]
 
+NAME_TAKEN = "An organization with this or a very similar name already exists."
+NAME_WITHOUT_LETTERS = "Organization name must contain letters or numbers."
+
 CREATE = """
 mutation($input: OrganizationInput!) {
   createOrganization(input: $input) {
     ... on TypeOrganization { id name slug }
-    ... on OperationInfo { messages { field message } }
+    ... on OperationInfo { messages { message } }
   }
 }
 """
+UPDATE = """
+mutation($input: OrganizationInputPartial!) {
+  updateOrganization(input: $input) {
+    ... on TypeOrganization { id name slug }
+    ... on OperationInfo { messages { message } }
+  }
+}
+"""
+MEMBERSHIPS = "{ me { organizationMemberships { organization { id name slug } } } }"
+# deleteOrganization refuses org admins (DataSpaceBackend compares the role
+# object to the string "admin"), so the test can't clean up after itself.
+# It reuses these two instead; the refused names are never created.
+ANCHOR = "QA slug check anchor"
+RENAMER = "QA slug check renamer"
 
 
-def _create(client, name):
-    body = gql(client, CREATE, {"input": {
-        "name": name, "description": "test-sync coverage for #336", "organizationTypes": "NGO",
+def _messages(body, field):
+    """Every message a refusal carries, whether a top-level error or OperationInfo."""
+    messages = [e.get("message", "") for e in body.get("errors") or []]
+    result = (body.get("data") or {}).get(field) or {}
+    return messages + [m["message"] for m in result.get("messages") or []]
+
+
+def _create(owner, name):
+    return gql(owner, CREATE, {"input": {
+        "name": name, "description": "test-sync coverage for DataSpaceBackend#336", "organizationTypes": "NGO",
     }})
-    errors = body.get("errors")
-    if errors:
-        # A refused name comes back as a top-level GraphQL error (data: null),
-        # not as the OperationInfo union member -- see the module docstring.
-        # Normalize it to the same {"messages": [...]} shape the OperationInfo
-        # branch would have, so the callers below don't need to know which
-        # shape they got.
-        message = " ".join(e.get("message", "") for e in errors)
-        return {"messages": [{"field": None, "message": message}]}
-    return body["data"]["createOrganization"]
 
 
 @pytest.fixture
@@ -67,24 +62,37 @@ def owner(graphql_client_for):
 
 
 @pytest.fixture
-def organization(owner):
-    name = f"test-sync org {uuid.uuid4().hex[:8]}"
-    result = _create(owner, name)
-    assert "messages" not in result, f"createOrganization failed: {result}"
-    return result
+def standing_org(owner):
+    """The owner's organization with this name, created the first time only."""
+    def get(name):
+        memberships = gql(owner, MEMBERSHIPS)["data"]["me"]["organizationMemberships"]
+        for m in memberships:
+            if m["organization"]["name"] == name:
+                return m["organization"]
+        body = _create(owner, name)
+        org = (body.get("data") or {}).get("createOrganization") or {}
+        assert "id" in org, f"createOrganization failed: {body}"
+        return org
+
+    return get
 
 
-def test_name_whose_slug_is_already_taken_is_refused(owner, organization):
-    # Different case/punctuation, same slug.
-    colliding_name = organization["name"].upper() + "!!!"
-    result = _create(owner, colliding_name)
-    assert "messages" in result, f"a name colliding with an existing org's slug was accepted: {result}"
-    message = " ".join(m["message"] for m in result["messages"]).lower()
-    assert "already exists" in message, result["messages"]
+def test_name_whose_slug_is_already_taken_is_refused(owner, standing_org):
+    anchor = standing_org(ANCHOR)
+    # Different case and punctuation, same slug.
+    body = _create(owner, anchor["name"].upper() + "!!!")
+    assert _messages(body, "createOrganization") == [NAME_TAKEN], body
+
+
+def test_rename_to_a_taken_slug_is_refused(owner, standing_org):
+    anchor, renamer = standing_org(ANCHOR), standing_org(RENAMER)
+    body = gql(
+        owner, UPDATE, {"input": {"id": str(renamer["id"]), "name": anchor["name"].upper() + "!!!"}},
+        org=renamer["slug"],
+    )
+    assert _messages(body, "updateOrganization") == [NAME_TAKEN], body
 
 
 def test_name_with_no_letters_or_digits_is_refused(owner):
-    result = _create(owner, "!!! --- !!!")
-    assert "messages" in result, f"a symbols-only name (empty slug) was accepted: {result}"
-    message = " ".join(m["message"] for m in result["messages"]).lower()
-    assert "letters or numbers" in message, result["messages"]
+    body = _create(owner, "!!! --- !!!")
+    assert _messages(body, "createOrganization") == [NAME_WITHOUT_LETTERS], body
