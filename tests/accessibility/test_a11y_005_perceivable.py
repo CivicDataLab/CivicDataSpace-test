@@ -11,7 +11,10 @@ A11Y Project: alt text, colour contrast, resizable text, single-column reflow
 
 import pytest
 from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
+
+from locators.consumer.published_item_locators import PublishedItemLocators
 
 from utils import a11y
 from .conftest import PUBLIC_PAGES
@@ -24,8 +27,21 @@ VIEWPORT_PAGES = [p for p in PUBLIC_PAGES if p[0] in ("home", "datasets", "about
 VIEWPORT_IDS = [p[0] for p in VIEWPORT_PAGES]
 
 
-def _wait_for_images(driver):
-    """Cards load after the app shell that goto() waits for; return once the image count holds for 3 s."""
+LISTING_PAGES = {"datasets", "usecases", "collaboratives"}
+
+
+def _wait_for_images(driver, page_id=None):
+    """Cards load after the app shell that goto() waits for; return once the image count holds for 3 s.
+
+    On a listing page, first wait for its results: on a busy runner the count
+    can hold for 3 s on the shell alone, before any card has arrived."""
+    if page_id in LISTING_PAGES:
+        try:
+            WebDriverWait(driver, 30).until(lambda d: any(
+                t in d.find_element(By.TAG_NAME, "body").text for t in PublishedItemLocators.LISTING_SETTLED_TEXTS
+            ))
+        except TimeoutException:
+            pass
     seen = []
     try:
         WebDriverWait(driver, 30, poll_frequency=1).until(
@@ -39,7 +55,7 @@ def _wait_for_images(driver):
 def test_images_have_text_alternatives(driver, goto, page_id, path):
     """WCAG 1.1.1 — informative images need alt text; decorative need alt=""."""
     goto(path)
-    _wait_for_images(driver)
+    _wait_for_images(driver, page_id)
     data = driver.execute_script("""
         const visible = (el) => el.offsetParent !== null || el.getClientRects().length;
         const imgs = [...document.querySelectorAll('img')].filter(visible);
@@ -77,14 +93,24 @@ def test_images_have_text_alternatives(driver, goto, page_id, path):
     assert not problems, f"{page_id} ({path}): {'; '.join(problems)} — {data['missing'][:5]}"
 
 
-@pytest.mark.xfail(reason="DataSpaceFrontend#551: card icons and logos use alt 'Logo'", strict=True, raises=AssertionError)
-@pytest.mark.parametrize("page_id,path", PUBLIC_PAGES, ids=PAGE_IDS)
+# DataSpaceFrontend#551 is fixed on the sectors, publishers and about-us pages;
+# the cards on these still use alt "Logo".
+STILL_PLACEHOLDER_ALT = {"home", "datasets", "usecases", "collaboratives"}
+ALT_PAGES = [
+    pytest.param(page_id, path, id=page_id, marks=pytest.mark.xfail(
+        reason="DataSpaceFrontend#551: card icons and logos use alt 'Logo'", strict=True, raises=AssertionError,
+    )) if page_id in STILL_PLACEHOLDER_ALT else pytest.param(page_id, path, id=page_id)
+    for page_id, path in PUBLIC_PAGES
+]
+
+
+@pytest.mark.parametrize("page_id,path", ALT_PAGES)
 def test_image_alt_is_not_a_placeholder(driver, goto, page_id, path):
     """WCAG 1.1.1: an alt of 'Logo' or 'image' says nothing about which sector or
     publisher the image shows. Images inside a link or button with its own
     aria-label are skipped, since that label is what gets announced."""
     goto(path)
-    _wait_for_images(driver)
+    _wait_for_images(driver, page_id)
     placeholders = driver.execute_script("""
         const visible = (el) => el.offsetParent !== null || el.getClientRects().length;
         return [...document.querySelectorAll('img')].filter(visible)

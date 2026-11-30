@@ -170,10 +170,13 @@ def test_dataset_card_opens_that_dataset(driver, uc_page, published):
 
 @pytest.mark.parametrize("group,title,param", [("tags", "Tags", "tags"), ("sdgs", "SDG Goals", "sdgs"), ("sectors", "Sector", "sectors")])
 def test_topic_chips_link_to_filtered_search(uc_page, published, group, title, param):
-    uc = _pick(published, f"{group}", lambda u: u[group])
+    # Past five SDG goals the last badge becomes a "+N" tile, not a link (DataSpaceFrontend#569).
+    uc = _pick(published, f"{group}", lambda u: u[group] and (group != "sdgs" or len(u[group]) <= 5))
     uc_page.open_detail(BASE_URL, uc["id"])
-    labels = [(t["value"] if group == "tags" else t["name"]).strip() for t in uc[group]]
-    labels = list(dict.fromkeys(label for label in labels if label))
+    # SDG chips filter on the code: two goal names contain commas (DataSpaceBackend#311).
+    key = {"tags": "value", "sdgs": "code"}.get(group, "name")
+    labels = list(dict.fromkeys(t[key].strip() for t in uc[group] if t[key].strip()))
+    sdg_names = {t["code"].strip(): t["name"].strip() for t in uc["sdgs"]}
     chips = uc_page.topic_chips(title)
     # The API does not promise an order, so compare as sets.
     shown = {}
@@ -183,4 +186,11 @@ def test_topic_chips_link_to_filtered_search(uc_page, published, group, title, p
         shown[parse_qs(url.query)[param][0]] = text
     assert sorted(shown) == sorted(labels), f"use case {uc['id']}: {title} chips filter on {sorted(shown)}, expected {sorted(labels)}"
     for label, text in shown.items():
-        assert (text.endswith(label) if group == "sdgs" else text == label), f"{title} chip reads {text!r}, expected {label!r}"
+        if group == "sdgs":
+            number = re.sub(r"\D", "", label).lstrip("0")
+            expected = f"Goal {number}: {sdg_names[label]}. Show use cases for this goal"
+        else:
+            expected = label
+        assert text == expected, f"{title} chip reads {text!r}, expected {expected!r}"
+    unloaded = uc_page.unloaded_chip_images(title)
+    assert not unloaded, f"{title} badge images didn't load: {unloaded}"

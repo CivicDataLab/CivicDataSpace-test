@@ -124,6 +124,12 @@ class UseCasePage(BasePage):
             },
         }
 
+    def story_body_html(self, timeout: int = 15) -> str:
+        """Rendered innerHTML of the use case's story body (the `summary` field,
+        passed through RichTextRenderer/sanitizeRichText)."""
+        WebDriverWait(self.driver, timeout).until(EC.presence_of_element_located(UseCaseLocators.STORY_BODY))
+        return self.driver.find_element(*UseCaseLocators.STORY_BODY).get_attribute("innerHTML")
+
     def contents_links(self):
         """[(label, href)] in the story rail's Contents list."""
         return [(a.get_attribute("textContent").strip(), a.get_attribute("href")) for a in self.finds(UseCaseLocators.CONTENTS_LINKS)]
@@ -156,8 +162,26 @@ class UseCasePage(BasePage):
         return href
 
     def topic_chips(self, group_title):
-        """[(chip text, href)] in a TopicBar group."""
-        return [(a.get_attribute("textContent").strip(), a.get_attribute("href")) for a in self.finds(UseCaseLocators.topic_links(group_title))]
+        """[(chip name, href)] in a TopicBar group. SDG badges have no text, so
+        their name is the link's aria-label."""
+        return [
+            (a.get_attribute("textContent").strip() or (a.get_attribute("aria-label") or "").strip(), a.get_attribute("href"))
+            for a in self.finds(UseCaseLocators.topic_links(group_title))
+        ]
+
+    def unloaded_chip_images(self, group_title, timeout=10):
+        """src of every image in a TopicBar group's chips that didn't load.
+        The images are lazy, so each is scrolled into view first."""
+        loaded = "return arguments[0].complete && arguments[0].naturalWidth > 0"
+        missing = []
+        for a in self.finds(UseCaseLocators.topic_links(group_title)):
+            for img in a.find_elements(By.TAG_NAME, "img"):
+                self.driver.execute_script("arguments[0].scrollIntoView({block:'center'})", img)
+                try:
+                    WebDriverWait(self.driver, timeout).until(lambda d: d.execute_script(loaded, img))
+                except TimeoutException:
+                    missing.append(img.get_attribute("src"))
+        return missing
 
     # ── JusticeHub embed (DataSpaceFrontend #492) ───────────────────────────
 
