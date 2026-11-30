@@ -4,21 +4,6 @@
 # saves real users as contributors, clears the old authors names on that
 # publication, de-duplicates a repeated id, and refuses (nothing saved) when
 # an id is not a real user.
-#
-# UNVERIFIED -- fix applied but not re-executed, no credentials in this
-# environment (no TEST_EMAIL_1/TEST_PASSWORD_1). Needs an authenticated run
-# (graphql_client_for) to confirm. Collection was checked (4 tests collect
-# with no errors); the schema shape this behaviour relies on is proven
-# separately in test_api_080_publication_contributor_schema.py.
-#
-# `other_user_id` was fixed after the first CI run (DataSpaceBackend run
-# 46345172683) showed all 4 tests erroring at fixture setup with
-# `TypeError: 'NoneType' object is not subscriptable`. The no-args `user`
-# assumption this fixture's old docstring flagged as unverified was wrong:
-# confirmed live, `{ user { id } }` with no `id`/`username` resolves to
-# `null` rather than the caller, so `data["user"]["id"]` raised. The
-# self-lookup query is `me`, as already used in
-# test_api_072_user_lookup_privacy.py.
 
 import uuid
 
