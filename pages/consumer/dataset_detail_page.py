@@ -30,8 +30,13 @@ class DatasetDetailPage(BasePage):
         return [t for t in TABS if self.driver.find_element(*L.panel(t)).is_displayed()]
 
     def open_tab(self, name):
-        self.click(L.tab(name))
-        self.wait.until(lambda d: d.find_element(*L.tab(name)).get_attribute("aria-selected") == "true")
+        # The page still shifts while it loads, so the data panel can be under
+        # the click point for a moment; click_until retries until the tab opens.
+        self.click_until(
+            L.tab(name),
+            lambda d: d.find_element(*L.tab(name)).get_attribute("aria-selected") == "true",
+            message=f"The {name!r} tab never opened",
+        )
         return self
 
     def wait_for_panel_heading(self, name):
