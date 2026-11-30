@@ -27,3 +27,4 @@ tests/provider/functional/test_prv_func_209_publication_fields.py::test_prv_func
 tests/provider/functional/test_prv_func_211_chart_ui.py::test_prv_func_211a_each_chart_type_names_what_it_still_needs  # dev data: no chart dataset with files (not a product bug)
 tests/provider/functional/test_prv_func_209_publication_fields.py::test_prv_func_209e_contributor_is_added_and_removed  # intermittent in CI: contributor not listed after adding; passes locally
 tests/provider/functional/test_prv_func_209_publication_fields.py::test_prv_func_209f_details_are_saved_and_shown_in_review  # intermittent in CI: same contributor add step; passes locally
+tests/provider/smoke/test_prv_022_profile_edit.py::test_prv_022_profile_edit_persists[individual]  # DataSpaceBackend#343 (intermittent: another session's token reverts the name)
