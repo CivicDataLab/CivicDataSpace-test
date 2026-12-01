@@ -4,7 +4,6 @@
 # (the run summary says when a listed test starts passing).
 tests/api/smoke/test_api_048_unknown_route_not_login.py::test_unknown_path_is_404_not_login_redirect  # DataSpaceFrontend#540
 tests/api/smoke/test_api_072_user_lookup_privacy.py::test_api_072_anonymous_user_lookup_hides_the_email  # GHSA-v29h-63vw-gw4f
-tests/provider/smoke/test_prv_026_stored_description_html.py::test_description_html_is_not_run_on_the_public_page  # stored description HTML runs on the public page
 tests/consumer/functional/test_con_func_302_published_usecase.py::test_detail_shows_platform_url_status_and_dates  # DataSpaceFrontend#527
 tests/provider/functional/test_prv_func_101_dataset_wizard_validation.py::test_prv_func_101_03_unsupported_file_type_shows_error  # DataSpaceFrontend#529
 tests/provider/functional/test_prv_func_101_dataset_wizard_validation.py::test_prv_func_101_07_review_lists_missing_items  # DataSpaceFrontend#529
