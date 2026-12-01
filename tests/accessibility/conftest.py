@@ -110,7 +110,7 @@ def _reset_a11y_findings(request):
 FRONTEND = "DataSpaceFrontend"
 # Listing filters are h3 straight under the page h1 (datasets: 'Dataset_type', usecases:
 # 'Sectors'), on prod and dev. Hidden until goto() waited for the results. Not filed yet.
-LISTING_HEADINGS = "listing filter headings skip h2 (h1 -> h3), not filed yet"
+LISTING_HEADINGS = f"{FRONTEND}#571: listing filter headings skip h2 (h1 -> h3)"
 KNOWN_FAILURES = {
     ("test_skip_to_content_mechanism_exists", p): f"{FRONTEND}#555: no skip-to-content link"
     for p in ("home", "datasets", "about-us")
