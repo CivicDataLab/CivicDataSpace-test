@@ -6,6 +6,7 @@
 # the contributor picker, and which YouTube links and file types Files takes.
 # Drafts come from the API and are deleted at teardown.
 
+import os
 import uuid
 
 import pytest
@@ -13,6 +14,7 @@ import pytest
 from locators.provider.create_publication_locators import CreatePublicationLocators as L
 from pages.provider.create_publication_page import CreatePublicationPage
 from tests.api import publications as P
+from utils.provider_api import ProviderAPI
 
 pytestmark = pytest.mark.functional
 
@@ -216,3 +218,27 @@ def test_prv_func_209j_adding_a_contributor_twice_keeps_one(driver, open_listing
     page.wait_until_synced()
     # Searching by first name can offer someone else once the person is taken, so count only them.
     assert _contributor_ids(provider_api, pid).count(my_id) == 1, "The contributor was saved twice (DataSpaceFrontend#560)"
+
+
+def _stranger(provider_api):
+    """(full email, full name) of a test account that shares no organization with this worker's."""
+    def orgs(api):
+        me = api.gql("{ me { id firstName lastName organizationMemberships { organization { id } } } }")["data"]["me"]
+        return me, {m["organization"]["id"] for m in me["organizationMemberships"]}
+    me, mine = orgs(provider_api)
+    for i in range(1, 9):
+        email, password = os.getenv(f"TEST_EMAIL_{i}"), os.getenv(f"TEST_PASSWORD_{i}")
+        if not (email and password):
+            continue
+        them, theirs = orgs(ProviderAPI(email, password))
+        if them["id"] != me["id"] and them["firstName"] and not (mine & theirs):
+            return email, f"{them['firstName']} {them['lastName']}".strip()
+    pytest.skip("no test account shares no organization with this worker's account")
+
+
+def test_prv_func_209k_contributor_found_by_full_email_is_offered(driver, open_listing, provider_api, cleanup):
+    """DataSpaceFrontend#570: a person found by their full email is offered, though the row shows neither email nor login."""
+    email, name = _stranger(provider_api)
+    page, _, _ = _open(driver, open_listing, provider_api, cleanup, "details")
+    page.search_picker("Search contributors...", email)
+    page.wait_for_picker_result(name)
