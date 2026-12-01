@@ -11,10 +11,7 @@ A11Y Project: alt text, colour contrast, resizable text, single-column reflow
 
 import pytest
 from selenium.common.exceptions import TimeoutException
-from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
-
-from locators.consumer.published_item_locators import PublishedItemLocators
 
 from utils import a11y
 from .conftest import PUBLIC_PAGES
@@ -27,21 +24,8 @@ VIEWPORT_PAGES = [p for p in PUBLIC_PAGES if p[0] in ("home", "datasets", "about
 VIEWPORT_IDS = [p[0] for p in VIEWPORT_PAGES]
 
 
-LISTING_PAGES = {"datasets", "usecases", "collaboratives"}
-
-
-def _wait_for_images(driver, page_id=None):
-    """Cards load after the app shell that goto() waits for; return once the image count holds for 3 s.
-
-    On a listing page, first wait for its results: on a busy runner the count
-    can hold for 3 s on the shell alone, before any card has arrived."""
-    if page_id in LISTING_PAGES:
-        try:
-            WebDriverWait(driver, 30).until(lambda d: any(
-                t in d.find_element(By.TAG_NAME, "body").text for t in PublishedItemLocators.LISTING_SETTLED_TEXTS
-            ))
-        except TimeoutException:
-            pass
+def _wait_for_images(driver):
+    """Card images load after the results goto() waits for; return once the image count holds for 3 s."""
     seen = []
     try:
         WebDriverWait(driver, 30, poll_frequency=1).until(
@@ -51,11 +35,24 @@ def _wait_for_images(driver, page_id=None):
         pass
 
 
+def _wait_for_language_widget(driver):
+    """The Bhashini language picker is injected late and its closed list shows until the widget's CSS hides it.
+
+    Measuring in that gap reports the unstyled list as a header overflow, so wait until it is hidden.
+    """
+    try:
+        WebDriverWait(driver, 20).until(lambda d: d.execute_script(
+            "const dd = document.querySelector('.bhashini-dropdown-content');"
+            "return !!dd && getComputedStyle(dd).display === 'none';"))
+    except TimeoutException:  # widget failed to load; measure what rendered
+        pass
+
+
 @pytest.mark.parametrize("page_id,path", PUBLIC_PAGES, ids=PAGE_IDS)
 def test_images_have_text_alternatives(driver, goto, page_id, path):
     """WCAG 1.1.1 — informative images need alt text; decorative need alt=""."""
     goto(path)
-    _wait_for_images(driver, page_id)
+    _wait_for_images(driver)
     data = driver.execute_script("""
         const visible = (el) => el.offsetParent !== null || el.getClientRects().length;
         const imgs = [...document.querySelectorAll('img')].filter(visible);
@@ -110,7 +107,7 @@ def test_image_alt_is_not_a_placeholder(driver, goto, page_id, path):
     publisher the image shows. Images inside a link or button with its own
     aria-label are skipped, since that label is what gets announced."""
     goto(path)
-    _wait_for_images(driver, page_id)
+    _wait_for_images(driver)
     placeholders = driver.execute_script("""
         const visible = (el) => el.offsetParent !== null || el.getClientRects().length;
         return [...document.querySelectorAll('img')].filter(visible)
@@ -162,6 +159,7 @@ def test_text_resizes_to_200_percent(driver, goto, page_id, path):
     text-only zoom; a layout that survives it will survive real user zoom.
     """
     goto(path)
+    _wait_for_language_widget(driver)
 
     before = driver.execute_script("""
         return { w: document.documentElement.scrollWidth,
@@ -218,6 +216,7 @@ def test_content_reflows_at_320px(driver, goto, page_id, path):
         # equivalent is for vertical text, 320 wide is the horizontal case).
         driver.set_window_size(320, 900)
         goto(path)
+        _wait_for_language_widget(driver)
 
         measured = driver.execute_script("""
             const de = document.documentElement;
