@@ -111,11 +111,11 @@ class UseCasePage(BasePage):
     # ── cover, story rail, dataset cards, topic chips (DataSpaceFrontend #512) ──
 
     def cover(self):
-        """{back, meta, publisher: {name, kind, href}} read from the cover."""
+        """{back (its label), meta, publisher: {name, kind, href}} read from the cover."""
         publisher = self.find(UseCaseLocators.COVER_PUBLISHER)
         spans = publisher.find_elements(By.XPATH, ".//span/span")
         return {
-            "back": self.find(UseCaseLocators.COVER_BACK).get_attribute("href"),
+            "back": self.find(UseCaseLocators.COVER_BACK).get_attribute("textContent").strip(),
             "meta": self.driver.find_element(*UseCaseLocators.COVER_META).get_attribute("textContent").strip(),
             "publisher": {
                 "name": spans[0].get_attribute("textContent").strip(),

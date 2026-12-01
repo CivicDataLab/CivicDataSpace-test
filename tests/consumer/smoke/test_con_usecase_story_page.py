@@ -114,7 +114,7 @@ def test_cover_shows_title_publisher_and_place(uc_page, published, individual, t
     cover = uc_page.cover()
 
     assert title == uc["title"].strip(), f"use case {uc['id']}: cover title {title!r}"
-    assert urlsplit(cover["back"]).path == "/usecases", f"Back goes to {cover['back']}"
+    assert cover["back"] == "Back", f"use case {uc['id']}: the cover has no Back control"
     if uc["isIndividualUsecase"]:
         expected = (uc["user"]["fullName"].strip(), "Individual", f"/publishers/{uc['user']['fullName'].strip()}_{uc['user']['id']}")
     else:
