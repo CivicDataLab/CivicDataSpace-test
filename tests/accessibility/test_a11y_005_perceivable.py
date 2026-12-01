@@ -35,6 +35,19 @@ def _wait_for_images(driver):
         pass
 
 
+def _wait_for_language_widget(driver):
+    """The Bhashini language picker is injected late and its closed list shows until the widget's CSS hides it.
+
+    Measuring in that gap reports the unstyled list as a header overflow, so wait until it is hidden.
+    """
+    try:
+        WebDriverWait(driver, 20).until(lambda d: d.execute_script(
+            "const dd = document.querySelector('.bhashini-dropdown-content');"
+            "return !!dd && getComputedStyle(dd).display === 'none';"))
+    except TimeoutException:  # widget failed to load; measure what rendered
+        pass
+
+
 @pytest.mark.parametrize("page_id,path", PUBLIC_PAGES, ids=PAGE_IDS)
 def test_images_have_text_alternatives(driver, goto, page_id, path):
     """WCAG 1.1.1 — informative images need alt text; decorative need alt=""."""
@@ -146,6 +159,7 @@ def test_text_resizes_to_200_percent(driver, goto, page_id, path):
     text-only zoom; a layout that survives it will survive real user zoom.
     """
     goto(path)
+    _wait_for_language_widget(driver)
 
     before = driver.execute_script("""
         return { w: document.documentElement.scrollWidth,
@@ -202,6 +216,7 @@ def test_content_reflows_at_320px(driver, goto, page_id, path):
         # equivalent is for vertical text, 320 wide is the horizontal case).
         driver.set_window_size(320, 900)
         goto(path)
+        _wait_for_language_widget(driver)
 
         measured = driver.execute_script("""
             const de = document.documentElement;
