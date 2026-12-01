@@ -202,6 +202,14 @@ class EditorWizardPage(BasePage):
         search.send_keys(text)
         return self
 
+    def wait_for_picker_result(self, text: str, timeout: int = 20) -> list[str]:
+        """The picker's offered rows once one of them shows `text`."""
+        rows = lambda: [e.text.strip() for e in self.finds(W.PICKER_RESULT)]
+        self.wait_with_timeout(timeout).until(
+            lambda d: any(text in r for r in rows()), message=f"The picker never offered {text!r}; offered {rows()}"
+        )
+        return rows()
+
     def get_picker_empty_text(self) -> str:
         return self.wait_with_timeout(30).until(
             EC.visibility_of_element_located(W.PICKER_EMPTY), message="The picker never showed an empty state"
