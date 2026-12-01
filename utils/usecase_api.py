@@ -10,11 +10,15 @@ import requests
 from tests.api.client import _request_with_retries
 
 
-def gql(api, query, timeout=30):
+def _post(api, query, timeout=30):
     # Read-only queries, so a 502/503/504 from an overloaded dev is safe to retry.
     r = _request_with_retries(requests.post, f"{api.rstrip('/')}/api/graphql", json={"query": query}, timeout=timeout)
     r.raise_for_status()
-    body = r.json()
+    return r.json()
+
+
+def gql(api, query, timeout=30):
+    body = _post(api, query, timeout)
     assert not body.get("errors"), body["errors"]
     return body["data"]
 
@@ -27,6 +31,15 @@ def published_usecase_ids(api):
 def dashboards_by_usecase(api):
     """{use case id: [{id, name, link}]} for published use cases that have any dashboard."""
     ids = published_usecase_ids(api)
-    fields = " ".join(f"u{i}: usecaseDashboards(usecaseId:{i}){{ id name link }}" for i in ids)
-    data = gql(api, "{ " + fields + " }")
+    for _ in range(3):
+        fields = " ".join(f"u{i}: usecaseDashboards(usecaseId:{i}){{ id name link }}" for i in ids)
+        body = _post(api, "{ " + fields + " }")
+        errors = body.get("errors") or []
+        # Another test can delete a use case between the two calls; one missing id nulls the whole response.
+        gone = {e["path"][0][1:] for e in errors if "does not exist" in e["message"] and e.get("path")}
+        if not gone or len(gone) < len(errors):
+            break
+        ids = [i for i in ids if str(i) not in gone]
+    assert not errors, errors
+    data = body["data"]
     return {i: data[f"u{i}"] for i in ids if data[f"u{i}"]}
