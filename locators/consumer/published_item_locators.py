@@ -13,4 +13,7 @@ class PublishedItemLocators:
     EXTERNAL_LINKS = (By.CSS_SELECTOR, "a[href^='http']")
     # Listing has finished loading: either the pager or an empty-state message.
     LISTING_SETTLED_TEXTS = ("Page 1 of", "No datasets found", "No collaboratives found", "Try adjusting")
+    # The cover's Back control: a link before DataSpaceFrontend#572, a history button after it.
+    COVER_BACK = (By.XPATH, "//main//*[self::a or self::button][normalize-space()='Back']")
+    RESULT_LINK = "//main//a[contains(@href, '/{path}/')]"
     NOT_FOUND_TEXTS = ("Page not found", "could not be loaded", "could not be found", "not found", "Not Found")

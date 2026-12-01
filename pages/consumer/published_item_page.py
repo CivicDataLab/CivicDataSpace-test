@@ -73,6 +73,25 @@ class PublishedItemPage(BasePage):
     def external_links(self) -> list[str]:
         return [a.get_attribute("href") for a in self.driver.find_elements(*L.EXTERNAL_LINKS)]
 
+    def open_first_result(self, path, timeout=30):
+        """Click the listing's first /<path>/ result and wait for its cover's Back control."""
+        link = self.find((By.XPATH, L.RESULT_LINK.format(path=path)))
+        self.driver.execute_script("arguments[0].scrollIntoView({block:'center'})", link)
+        self.driver.execute_script("arguments[0].click()", link)
+        WebDriverWait(self.driver, timeout).until(lambda d: f"/{path}/" in d.current_url)
+        self.find(L.COVER_BACK)
+        return self
+
+    def has_result(self, path) -> bool:
+        return bool(self.driver.find_elements(By.XPATH, L.RESULT_LINK.format(path=path)))
+
+    def click_back(self, timeout=20) -> str:
+        """Press the cover's Back control; return the URL it lands on."""
+        before = self.driver.current_url
+        self.find(L.COVER_BACK).click()
+        WebDriverWait(self.driver, timeout).until(lambda d: d.current_url != before, message="Back did not leave the page")
+        return self.driver.current_url
+
     def listing_shows(self, base_url, path, text, present=True, attempts=4, **params) -> bool:
         """Reload the listing until `text` is (or is no longer) on it; search indexing lags a little."""
         for _ in range(attempts):
