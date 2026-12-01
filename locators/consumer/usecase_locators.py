@@ -43,8 +43,8 @@ class UseCaseLocators:
     DETAIL_DASHBOARD_IFRAME = (By.XPATH, "//main//iframe")
 
     # Use case cover, story rail, dataset cards and topic chips (DataSpaceFrontend #512)
-    COVER_BACK = (By.XPATH, "//main//a[normalize-space()='Back']")
-    COVER_META = (By.XPATH, "//main//a[normalize-space()='Back']/following-sibling::div[1]")
+    COVER_BACK = (By.XPATH, "//main//*[self::a or self::button][normalize-space()='Back']")
+    COVER_META = (By.XPATH, "//main//*[self::a or self::button][normalize-space()='Back']/following-sibling::div[1]")
     COVER_PUBLISHER = (By.XPATH, "//main//a[.//span[normalize-space()='Organisation' or normalize-space()='Individual']]")
     CONTENTS_LINKS = (By.XPATH, "//main//nav[@aria-label='Contents']//a")
     # The story body (DataSpaceFrontend RichTextRenderer renders the use case's
