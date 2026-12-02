@@ -54,15 +54,15 @@ def test_prv_func_216_people_and_organisations_are_linked(driver, base_url, logg
     _wait_links(page, provider_api, uc_id, ([my_id], [], []), f"adding {my_name!r} ({my_id})")
 
     page.add_person_or_org(writable_org, writable_org)
-    assert page.relationship(writable_org) == "Partner", f"{writable_org!r} was not added as a Partner"
+    assert page.relationship(writable_org) == "Partner", f"use case {uc_id}: org {org_id} ({writable_org!r}) was not added as a Partner"
     _wait_links(page, provider_api, uc_id, ([my_id], [org_id], []), f"adding org {writable_org!r} ({org_id})")
 
     page.set_relationship(writable_org, "Supporter")
     _wait_links(page, provider_api, uc_id, ([my_id], [], [org_id]), f"switching org {org_id} to Supporter")
 
     page.open_step_url("connect")
-    assert page.is_connected("People & Organisations", my_name), f"{my_name!r} was not listed after a reload"
-    assert page.relationship(writable_org) == "Supporter", f"org {org_id} did not read Supporter after a reload"
+    assert page.is_connected("People & Organisations", my_name), f"use case {uc_id}: user {my_id} ({my_name!r}) was not listed after a reload"
+    assert page.relationship(writable_org) == "Supporter", f"use case {uc_id}: org {org_id} did not read Supporter after a reload"
 
     page.remove_connected(writable_org)
     page.remove_connected(my_name)
