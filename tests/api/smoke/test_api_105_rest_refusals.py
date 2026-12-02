@@ -48,12 +48,12 @@ def org4(graphql_client_for):
 @pytest.mark.parametrize("path", SIGNED_IN_ONLY)
 def test_api_105a_signed_in_routes_refuse_anonymous(anon_api_client, path):
     resp = anon_api_client.get(path)
-    assert resp.status_code in (401, 403), f"anonymous GET {path} answered {resp.status_code}: {resp.text[:120]}"
+    assert resp.status_code in (401, 403), f"anonymous GET {path} answered {resp.status_code}"
 
 
 def test_api_105b_org_admin_reads_its_auditors(graphql_client_for, api_base_url, org4):
     resp = rest_for(graphql_client_for, api_base_url, 1).get(f"/api/organizations/{org4}/auditors/")
-    assert resp.status_code == 200, f"admin read of org {org4} auditors answered {resp.status_code}: {resp.text[:120]}"
+    assert resp.status_code == 200, f"admin read of org {org4} auditors answered {resp.status_code}"
     body = resp.json()
     assert (body["organization_id"], body["organization_name"]) == (org4, "test_org_4"), (
         f"auditors of org {org4} answered for org {body['organization_id']}")
@@ -70,7 +70,7 @@ def test_api_105c_non_admins_cannot_touch_auditors(graphql_client_for, api_base_
     kwargs = {} if method == "get" else {"json": {"user_id": 2147483646}}
     resp = getattr(caller, method)(f"/api/organizations/{org4}/auditors/", **kwargs)
     assert resp.status_code == 403, (
-        f"account {slot} {method.upper()} on org {org4} auditors answered {resp.status_code}: {resp.text[:120]}")
+        f"account {slot} {method.upper()} on org {org4} auditors answered {resp.status_code}")
     after = admin.get(f"/api/organizations/{org4}/auditors/").json()["auditors"]
     assert {a["id"] for a in after} == {a["id"] for a in before}, (
         f"org {org4} auditors changed after account {slot}'s refused {method.upper()}")
@@ -78,7 +78,7 @@ def test_api_105c_non_admins_cannot_touch_auditors(graphql_client_for, api_base_
 
 def test_api_105d_unknown_org_auditors_is_404(graphql_client_for, api_base_url):
     resp = rest_for(graphql_client_for, api_base_url, 1).get("/api/organizations/999999/auditors/")
-    assert resp.status_code == 404, f"auditors of unknown org answered {resp.status_code}: {resp.text[:120]}"
+    assert resp.status_code == 404, f"auditors of unknown org answered {resp.status_code}"
 
 
 @pytest.fixture
@@ -99,7 +99,7 @@ def test_api_105e_draft_model_detail_only_for_its_owner(graphql_client_for, api_
     path = f"/api/aimodels/{model_id}/"
     own = rest_for(graphql_client_for, api_base_url, 1).get(path)
     assert own.status_code == 200 and own.json()["display_name"] == title, (
-        f"owner read of draft AI model {model_id} answered {own.status_code}: {own.text[:120]}")
+        f"owner read of draft AI model {model_id} answered {own.status_code}")
     for who, client in (("anonymous", anon_api_client), ("account 2", rest_for(graphql_client_for, api_base_url, 2))):
         resp = client.get(path)
         assert resp.status_code == 404, f"{who} read of draft AI model {model_id} answered {resp.status_code}"
