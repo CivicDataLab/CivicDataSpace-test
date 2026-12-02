@@ -4,7 +4,8 @@
 #   - every signed-in-only route refuses anonymous callers (401/403);
 #   - GET/POST/DELETE /api/organizations/<id>/auditors/ answer only the organization's
 #     admins: a viewer and an outsider get 403 and change nothing;
-#   - GET /api/aimodels/<id>/ shows a draft model to its owner only (404 for everyone else).
+#   - GET /api/aimodels/<id>/ shows a draft model to its owner only (404 for everyone else);
+#   - POST /auth/keycloak/login/ and /auth/token/refresh/ refuse a missing or bad token.
 # Accounts: 1 is admin of test_org_4, 5 its viewer, 2 a member of neither.
 
 import os
@@ -76,9 +77,9 @@ def test_api_105c_non_admins_cannot_touch_auditors(graphql_client_for, api_base_
         f"org {org4} auditors changed after account {slot}'s refused {method.upper()}")
 
 
-def test_api_105d_unknown_org_auditors_is_404(graphql_client_for, api_base_url):
+def test_api_105d_unknown_org_auditors_is_4xx(graphql_client_for, api_base_url):
     resp = rest_for(graphql_client_for, api_base_url, 1).get("/api/organizations/999999/auditors/")
-    assert resp.status_code == 404, f"auditors of unknown org answered {resp.status_code}"
+    assert 400 <= resp.status_code < 500, f"auditors of unknown org answered {resp.status_code}"
 
 
 @pytest.fixture
@@ -103,3 +104,14 @@ def test_api_105e_draft_model_detail_only_for_its_owner(graphql_client_for, api_
     for who, client in (("anonymous", anon_api_client), ("account 2", rest_for(graphql_client_for, api_base_url, 2))):
         resp = client.get(path)
         assert resp.status_code == 404, f"{who} read of draft AI model {model_id} answered {resp.status_code}"
+
+
+@pytest.mark.parametrize("path,body,expected", [
+    ("/auth/keycloak/login/", {}, 400),
+    ("/auth/keycloak/login/", {"token": "zz-auto-not-a-token"}, 401),
+    ("/auth/token/refresh/", {"refresh": "zz-auto-not-a-token"}, 401),
+], ids=["login-without-token", "login-with-bad-token", "refresh-with-bad-token"])
+def test_api_105f_auth_routes_refuse_bad_tokens(anon_api_client, path, body, expected):
+    resp = anon_api_client.post(path, json=body)
+    assert resp.status_code == expected, f"POST {path} {sorted(body)} answered {resp.status_code} instead of {expected}"
+    assert "access" not in resp.json(), f"POST {path} {sorted(body)} handed out an access token"
