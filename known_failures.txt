@@ -47,4 +47,4 @@ tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_  # DataSpaceB
 tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_  # DataSpaceBackend#363
 tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_  # DataSpaceBackend#363
 tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_  # DataSpaceBackend#363
-tests/api/smoke/test_api_116_framework_class_domain_status_values.py::test_provider_unknown_value_is_refused[hfModelClass-zz-NotAModelClass]  # DataSpaceBackend (no card yet: hfModelClass is free text)
+tests/api/smoke/test_api_116_framework_class_domain_status_values.py::test_provider_unknown_value_is_refused[hfModelClass-zz-NotAModelClass]  # DataSpaceBackend#364
