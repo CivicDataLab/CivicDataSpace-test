@@ -152,15 +152,17 @@ def published_publication(graphql_client):
     if not lookups["resourceTypes"]:
         pytest.skip("no active resource types on this backend, so nothing can be published (DataSpaceBackend#217)")
     tail = uuid.uuid4().hex[:6]
+    # Contributors are users since DataSpaceBackend#333; the old `authors` names are no longer shown.
+    me = _ok(gql(graphql_client, "{ me { id fullName } }"), "me")
     values = {
         "title": f"[qa-matrix] publication {tail} {TITLE_TAIL}", "description": f"qa-matrix publication description {tail}",
-        "authors": [f"Asha Rao {tail}", f"Vikram Sen {tail}"], "publicationDate": "2024-03-05",
+        "authors": [me["fullName"]], "publicationDate": "2024-03-05",
         "license": "CC_BY_4_0_ATTRIBUTION", "externalSourceLink": f"https://example.org/qa-matrix/{tail}",
         "resource_type": lookups["resourceTypes"][0], "sector": lookups["activeSectors"][0], "geography": lookups["geographies"][0],
         "file_name": f"qa-matrix-{tail}.pdf",
     }
     created = pub.create(
-        graphql_client, title=values["title"], description=values["description"], authors=values["authors"],
+        graphql_client, title=values["title"], description=values["description"], contributorIds=[me["id"]],
         publicationDate=values["publicationDate"], license=values["license"], externalSourceLink=values["externalSourceLink"],
         resourceTypeId=values["resource_type"]["id"], sectorIds=[values["sector"]["id"]],
         geographyIds=[int(values["geography"]["id"])],

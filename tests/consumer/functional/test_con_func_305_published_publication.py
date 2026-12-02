@@ -27,6 +27,7 @@ def test_detail_shows_provider_values(page, base_url, published_publication):
     for value in (p["title"], p["resource_type"]["name"], p["sector"]["name"], p["geography"]["name"],
                   "CC BY 4.0 (Attribution)", *p["authors"]):
         assert value in text, f"{value!r} missing from the publication detail"
+    assert "Contributors" in text, "The publication page has no Contributors section"
     assert p["externalSourceLink"] in page.external_links(), "The source link is not offered"
 
 
