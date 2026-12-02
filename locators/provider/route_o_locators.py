@@ -20,3 +20,11 @@ class RouteOVersionLocators:
     ALERT = (By.XPATH, "//*[@role='alertdialog']")
     ALERT_BUTTON = "//*[@role='alertdialog']//button[normalize-space()='{label}']"
     LISTED_VERSION = "//main//button[contains(normalize-space(.),'Remove Version {version}')]"
+
+
+class RouteODatasetFileLocators:
+    # A dataset Resources-step FileCard: the name is a <p> (aria-labelledby) that turns into an input after Rename.
+    CARD = "//main//article[.//p[normalize-space()='{name}'] or @aria-label='{name}']"
+    RENAME = CARD + "//button[normalize-space()='Rename']"
+    NAME_INPUT = CARD + "//input[@name='fileName']"
+    NAMES = "//main//article//p[@id=ancestor::article[1]/@aria-labelledby]"
