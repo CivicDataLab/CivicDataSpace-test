@@ -4,8 +4,9 @@
 # the drafts they link, and reading a collaborative back as its owner.
 #
 # Accounts on dev (re-checked by `outsider()`): account 4 is admin of
-# test_org_4 (id 85) and editor of test_org_5 (id 86); account 3 is a member of
-# neither. Every collaborative is a draft of test_org_4 owned by account 4.
+# test_org_4 (id 85) and editor of test_org_5 (id 86); account 2 is a member of
+# neither. Not account 3: api_067 briefly adds it to both orgs, and the runs
+# overlap under xdist. Every collaborative is a draft of test_org_4 owned by account 4.
 # Both callers are ProviderAPI clients: their tokens renew, so a slow run never
 # turns a signed-in outsider into an anonymous one.
 #
@@ -20,7 +21,7 @@ import pytest
 
 from utils.provider_api import ProviderAPI
 
-OWNER, OUTSIDER = 4, 3
+OWNER, OUTSIDER = 4, 2
 ORG = "test_org_4"
 REFUSED = "You don't have permission to change this collaborative"
 
@@ -40,7 +41,7 @@ def orgs(caller):
 
 
 def outsider(owner):
-    """Account 3, after checking it really has no role in the collaborative's organization."""
+    """Account 2, after checking it really has no role in the collaborative's organization."""
     caller = account(OUTSIDER)
     org_id = orgs(owner)[ORG]
     member_of = orgs(caller)

@@ -57,7 +57,7 @@ def outsider(owner):
 
 @pytest.fixture(scope="module")
 def people(owner, outsider):
-    """User ids to add as contributors: the owner's and account 3's."""
+    """User ids to add as contributors: the owner's and the outsider's."""
     return links.user_id(owner), links.user_id(outsider)
 
 
