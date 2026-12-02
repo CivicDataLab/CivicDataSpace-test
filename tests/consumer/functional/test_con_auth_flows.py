@@ -128,6 +128,33 @@ class TestSignInValidation:
         assert login_page.field_error("username") == "Enter a valid email address."
 
 
+class TestValidationCopy:
+    """DataSpaceKeycloakTheme#49: register words a mistake the way sign-in does. Not readonly
+    (it fails on prod until the fix ships), but it only submits forms the browser blocks."""
+
+    def test_register_and_sign_in_share_email_copy(self, driver):
+        login = KeycloakLoginPage(driver).load(BASE_URL)
+        assert login.submit_stays_in_browser(), "An empty sign-in was posted"
+        sign_in = {"empty": login.field_error("username")}
+        login.type_email("not-an-email")
+        assert login.submit_stays_in_browser(), "An invalid email was posted"
+        sign_in["invalid"] = login.field_error("username")
+
+        register = KeycloakRegisterPage(driver).load(BASE_URL)
+        assert register.submit_stays_in_browser(), "An empty registration was posted"
+        shown = {"empty": register.field_error("email")}
+        register.type_register_email("not-an-email")
+        assert register.submit_stays_in_browser(), "An invalid email was posted"
+        shown["invalid"] = register.field_error("email")
+        assert shown == sign_in, f"register email errors {shown} differ from sign-in's {sign_in}"
+
+    def test_empty_names_use_the_design_copy(self, register_page):
+        assert register_page.submit_stays_in_browser(), "An empty registration was posted"
+        shown = {f: register_page.field_error(f) for f in ("firstName", "lastName")}
+        wrong = {f: e for f, e in shown.items() if not e.endswith(" is required.")}
+        assert not wrong, f"empty name fields are not worded like the rest ('<Field> is required.'): {wrong}"
+
+
 class TestRegistration:
     def test_consent_is_recorded_on_the_account(self, register_page, throwaway_email, keycloak_admin):
         register_page.fill(throwaway_email).accept_terms().submit()
