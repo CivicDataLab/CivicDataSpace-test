@@ -113,3 +113,6 @@ class PublishedItemPage(BasePage):
 
     def history_length(self) -> int:
         return self.driver.execute_script("return window.history.length;")
+
+    def result_hrefs(self, path) -> set:
+        return {a.get_attribute("href") for a in self.driver.find_elements(By.XPATH, L.RESULT_LINK.format(path=path))}
