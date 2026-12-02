@@ -2,6 +2,7 @@
 
 import os
 
+from selenium.webdriver import Keys
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
@@ -317,3 +318,23 @@ class CreateDatasetPage(EditorWizardPage):
     def get_uploaded_resource_names(self) -> list[str]:
         self.wait.until(EC.presence_of_element_located((By.XPATH, L.DATAFILES_INPUT)))
         return [el.text.strip() for el in self.driver.find_elements(By.XPATH, L.UPLOADED_FILE_NAMES)]
+
+    # ---- Data file columns (the data dictionary) ----
+    def open_file_columns(self, name: str, field_id: str):
+        """Open the data file `name`'s details sheet and wait for column `field_id`'s description box."""
+        self.click_until(
+            (By.XPATH, L.VIEW_FILE_BUTTON.format(name=name)),
+            EC.visibility_of_element_located((By.XPATH, L.COLUMN_DESCRIPTION.format(field_id=field_id))),
+            message=f"'View' never opened the columns of '{name}'",
+        )
+        return self
+
+    def describe_column(self, field_id: str, text: str):
+        """Type a column description and leave the box; it saves on blur."""
+        box = (By.XPATH, L.COLUMN_DESCRIPTION.format(field_id=field_id))
+        self.clear_and_type(box, text)
+        self.find(box).send_keys(Keys.TAB)
+        return self
+
+    def column_description(self, field_id: str) -> str:
+        return self.find((By.XPATH, L.COLUMN_DESCRIPTION.format(field_id=field_id))).get_attribute("value")
