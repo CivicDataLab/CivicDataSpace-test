@@ -58,7 +58,8 @@ class PublishedItemPage(BasePage):
     def open_tab(self, name):
         tab = self.find((By.XPATH, L.TAB.format(name)))
         self.driver.execute_script("arguments[0].scrollIntoView({block:'center'})", tab)
-        tab.click()
+        # The page shifts while it loads, so a real click can land on the panel above the tab: click it from the page.
+        self.driver.execute_script("arguments[0].click();", tab)
         return self
 
     def shows(self, text, timeout=10) -> bool:

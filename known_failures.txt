@@ -12,7 +12,6 @@ tests/provider/functional/test_prv_func_101_dataset_wizard_validation.py::test_p
 tests/provider/functional/test_prv_func_202_aimodel_wizard_validation.py::test_prv_func_202d_timeout_bounds  # DataSpaceBackend#292
 tests/provider/functional/test_prv_func_202_aimodel_wizard_validation.py::test_prv_func_202f_version_name_required  # DataSpaceFrontend#530
 tests/provider/functional/test_prv_func_202_aimodel_wizard_validation.py::test_prv_func_202i_cancel_discards_new_version  # DataSpaceFrontend#530
-tests/provider/functional/test_prv_func_211_chart_ui.py::test_prv_func_211a_each_chart_type_names_what_it_still_needs  # dev data: no chart dataset with files (not a product bug)
 tests/provider/functional/test_prv_func_209_publication_fields.py::test_prv_func_209e_contributor_is_added_and_removed  # intermittent in CI: contributor not listed after adding; passes locally
 tests/provider/functional/test_prv_func_209_publication_fields.py::test_prv_func_209f_details_are_saved_and_shown_in_review  # intermittent in CI: same contributor add step; passes locally
 tests/api/smoke/test_api_101_cors_and_query_limits.py::test_api_101c_oversized_query_is_refused  # DataSpaceBackend#328
@@ -34,3 +33,18 @@ tests/provider/functional/test_prv_func_239_usecase_remove_thumbnail.py::test_pr
 tests/provider/smoke/test_prv_021_wizard_validation.py::test_prv_021_failed_continue_shows_an_error_in_view[aimodel-details]  # DataSpaceFrontend#575
 tests/provider/functional/test_prv_func_244_chart_field_remove.py::test_prv_func_244b_legacy_form_remove_drops_the_second_y_column[individual]  # DataSpaceFrontend#576
 tests/provider/functional/test_prv_func_244_chart_field_remove.py::test_prv_func_244b_legacy_form_remove_drops_the_second_y_column[org]  # DataSpaceFrontend#576
+tests/consumer/functional/test_con_func_302_published_usecase.py::test_detail_shows_platform_url_status_and_dates  # DataSpaceFrontend#579
+tests/consumer/functional/test_con_func_306_legacy_authors_publication.py::test_con_func_306_publication_authors_are_listed_and_cited[legacy]  # DataSpaceFrontend#577
+tests/provider/functional/test_prv_func_249_profile_picture_remove.py::test_prv_func_249b_remove_on_a_saved_picture_deletes_it[user]  # DataSpaceFrontend#578
+tests/provider/functional/test_prv_func_249_profile_picture_remove.py::test_prv_func_249b_remove_on_a_saved_picture_deletes_it[org]  # DataSpaceFrontend#578
+tests/api/smoke/test_api_116_framework_class_domain_status_values.py::test_provider_unknown_value_is_refused[hfModelClass-zz-NotAModelClass]  # DataSpaceBackend#364
+tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_create_without_credentials_is_refused[BEARER]  # DataSpaceBackend#363
+tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_create_without_credentials_is_refused[API_KEY]  # DataSpaceBackend#363
+tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_create_without_credentials_is_refused[BASIC]  # DataSpaceBackend#363
+tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_create_without_credentials_is_refused[OAUTH2]  # DataSpaceBackend#363
+tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_create_without_credentials_is_refused[CUSTOM]  # DataSpaceBackend#363
+tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_switch_to_auth_type_without_credentials_is_refused[BEARER]  # DataSpaceBackend#363
+tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_switch_to_auth_type_without_credentials_is_refused[API_KEY]  # DataSpaceBackend#363
+tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_switch_to_auth_type_without_credentials_is_refused[BASIC]  # DataSpaceBackend#363
+tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_switch_to_auth_type_without_credentials_is_refused[OAUTH2]  # DataSpaceBackend#363
+tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_switch_to_auth_type_without_credentials_is_refused[CUSTOM]  # DataSpaceBackend#363
