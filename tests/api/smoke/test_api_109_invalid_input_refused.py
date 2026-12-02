@@ -1,6 +1,6 @@
 # tests/api/smoke/test_api_109_invalid_input_refused.py
 #
-# Invalid input that the write operations of api_094..096 must refuse rather
+# Invalid input that the write operations of api_089..096 must refuse rather
 # than save: a model endpoint whose URL is not a URL, a model version with an
 # empty version label, a schema update naming a column the resource does not
 # have, and a use case or collaborative list replace naming an id that does not
