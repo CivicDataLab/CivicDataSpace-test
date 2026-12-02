@@ -88,7 +88,8 @@ class PublishedItemPage(BasePage):
     def click_back(self, timeout=20) -> str:
         """Press the cover's Back control; return the URL it lands on."""
         before = self.driver.current_url
-        self.find(L.COVER_BACK).click()
+        # A script click: while the page settles, its container can cover the control and a native click is refused.
+        self.driver.execute_script("arguments[0].click();", self.find(L.COVER_BACK))
         WebDriverWait(self.driver, timeout).until(lambda d: d.current_url != before, message="Back did not leave the page")
         return self.driver.current_url
 
