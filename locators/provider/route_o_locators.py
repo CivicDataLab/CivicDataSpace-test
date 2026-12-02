@@ -12,3 +12,11 @@ class RouteOLocators:
     MOVE = BLOCK_ROW + "//button[@aria-label='{direction}' or .//*[normalize-space()='{direction}']]"
     DELETE = "//main//article[.//p[normalize-space()='{title}']]//button[normalize-space()='Delete']"
     CONFIRM_DELETE = (By.XPATH, "//*[@role='alertdialog']//button[normalize-space()='Delete File']")
+
+
+class RouteOVersionLocators:
+    # AI model Versions step: icon buttons whose visible text is the action name.
+    BY_LABEL = "//main//button[contains(normalize-space(.),'{label}')] | //*[@role='dialog']//button[contains(normalize-space(.),'{label}')]"
+    ALERT = (By.XPATH, "//*[@role='alertdialog']")
+    ALERT_BUTTON = "//*[@role='alertdialog']//button[normalize-space()='{label}']"
+    LISTED_VERSION = "//main//button[contains(normalize-space(.),'Remove Version {version}')]"
