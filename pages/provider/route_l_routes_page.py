@@ -36,5 +36,10 @@ class RouteLPage(BasePage):
 
     def wait_for_value(self, name: str, expected: str, tag: str = "input"):
         """Wait for a field to be filled from the saved record, then return it."""
-        self.wait_with_timeout(30).until(lambda d: self.value_of(name, tag) == expected)
+        try:
+            self.wait_with_timeout(30).until(lambda d: self.value_of(name, tag) == expected)
+        except Exception:
+            raise AssertionError(
+                f"{self.driver.current_url}: field {name} holds {self.value_of(name, tag)!r}, expected {expected!r}"
+            ) from None
         return expected
