@@ -61,6 +61,29 @@ def test_api_105b_org_admin_reads_its_auditors(graphql_client_for, api_base_url,
     assert body["count"] == len(body["auditors"]), f"org {org4}: count {body['count']} vs {len(body['auditors'])} auditors listed"
 
 
+MEMBERS = "query($o: ID!){ organizationMembers(organizationId: $o) { id organizationMemberships { organization { id } role { name } } } }"
+PERMS = "{ userPermissions { organizations { organizationId roleName } } }"
+
+
+def test_api_105g_auditor_list_matches_memberships(graphql_client_for, api_base_url):
+    """Orgs where account 2 is an auditor and account 1 an admin: REST lists the auditors GraphQL shows, account 2 among them."""
+    admin_of = {o["organizationId"] for o in graphql_client_for(1).query(PERMS)["userPermissions"]["organizations"]
+                if o["roleName"] == "admin"}
+    audited = [o["organizationId"] for o in graphql_client_for(2).query(PERMS)["userPermissions"]["organizations"]
+               if o["roleName"] == "auditor" and o["organizationId"] in admin_of]
+    if not audited:
+        pytest.skip("account 2 audits no organization that account 1 administers")
+    me = graphql_client_for(2).query("{ me { id } }")["me"]["id"]
+    admin = rest_for(graphql_client_for, api_base_url, 1)
+    for org in audited:
+        listed = sorted(a["id"] for a in admin.get(f"/api/organizations/{org}/auditors/").json()["auditors"])
+        members = graphql_client_for(1).query(MEMBERS, {"o": org})["organizationMembers"]
+        expected = sorted(u["id"] for u in members if any(
+            m["organization"]["id"] == org and m["role"]["name"] == "auditor" for m in u["organizationMemberships"]))
+        assert listed == expected, f"org {org}: REST auditors {listed} vs GraphQL auditor memberships {expected}"
+        assert me in listed, f"org {org}: auditor account 2 (user {me}) missing from REST auditors {listed}"
+
+
 @pytest.mark.parametrize("slot", [5, 2], ids=["viewer", "outsider"])
 @pytest.mark.parametrize("method", ["get", "post", "delete"])
 def test_api_105c_non_admins_cannot_touch_auditors(graphql_client_for, api_base_url, org4, slot, method):
