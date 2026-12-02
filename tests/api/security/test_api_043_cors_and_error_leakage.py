@@ -15,7 +15,6 @@ LEAK = re.compile(r"Traceback \(most recent|File \"/|\.py\", line|psycopg|sqlalc
                   r"DEBUG = True|/home/|/app/|/usr/lib", re.I)
 
 
-@pytest.mark.xfail(strict=True, reason="known product defect, tracked by the backend team")
 def test_cors_does_not_reflect_arbitrary_origin_with_credentials(api_base_url):
     resp = requests.post(
         f"{api_base_url}/api/graphql", json={"query": "{ __typename }"},
