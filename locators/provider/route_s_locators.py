@@ -14,7 +14,6 @@ class RouteSLocators:
 
 
 class RouteSAiModelLocators:
-    MODEL_TYPE_SELECT = "//button[@id=//label[normalize-space()='Model Type']/@for]"
     EDIT_TITLE = (By.XPATH, "//button[@aria-label='Edit title']")
     TITLE_INPUT = (By.XPATH, "//input[@name='aiModelTitle']")
-    HEADER_TITLE = (By.XPATH, "//main//*[self::h1 or self::h2 or self::p or self::span][@title and ancestor::div[.//button[@aria-label='Edit title']]]")
+    HEADER_TITLE = (By.XPATH, "//*[@title and following-sibling::button[@aria-label='Edit title']]")
