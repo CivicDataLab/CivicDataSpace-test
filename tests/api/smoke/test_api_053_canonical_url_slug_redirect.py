@@ -90,6 +90,10 @@ def dataset_with_distinct_slug(anon_graphql_client):
         "{ id urlSlug status } }"
     )
     for d in data["datasets"]:
+        # Datasets the suite itself publishes are deleted by other workers mid-run,
+        # so the page 404s for them: pick a real one.
+        if "automated-test" in d.get("urlSlug", "") or d.get("urlSlug", "").startswith("zz-auto"):
+            continue
         if d["status"] == "PUBLISHED" and d.get("urlSlug") and d["urlSlug"] != d["id"]:
             return d
     pytest.skip("No published dataset with a urlSlug distinct from its id")
