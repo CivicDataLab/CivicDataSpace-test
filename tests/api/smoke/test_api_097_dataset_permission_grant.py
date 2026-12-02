@@ -5,7 +5,7 @@
 #
 # The owner (account 5, admin of its organization) builds a draft dataset with
 # one few-row CSV; it is deleted at teardown, and with it every grant on it.
-# The grantee is account 3, which has no role in that organization: before a
+# The grantee is account 2, which has no role in that organization: before a
 # grant it sees nothing; with "editor" it sees and changes the draft; with
 # "viewer" it sees but cannot change it. Neither the grantee nor an anonymous
 # caller can hand out grants themselves.

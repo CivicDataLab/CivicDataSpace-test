@@ -4,8 +4,9 @@
 # dataset file resources and dataset permission grants.
 #
 # The owner (account 5) creates everything in its own organization, named
-# zz-auto-<uuid>, and deletes it at teardown. The outsider (account 3) has no
-# role in that organization (checked on dev 2026-12-02 with userPermissions).
+# zz-auto-<uuid>, and deletes it at teardown. The outsider (account 2) has no
+# role in that organization (checked on dev 2026-12-02). Not account 3: api_067
+# briefly adds it to this org, and the runs overlap under xdist.
 
 import json
 import os
@@ -18,7 +19,7 @@ from tests.api.client import GraphQLClient, _request_with_retries
 from tests.api.publications import gql
 from utils.provider_api import ProviderAPI
 
-OWNER, OUTSIDER = 5, 3
+OWNER, OUTSIDER = 5, 2
 ORG = "test_org_5"
 CSV = b"state,year,value\nAssam,2024,1\nBihar,2024,2\n"
 
