@@ -1,7 +1,7 @@
 # pages/consumer/publisher_org_page.py
 #
-# An organisation's public page as a visitor reaches it: /publishers, then the
-# organisation's card. Reports what the page shows; assertions live in the tests.
+# A publisher's public page (organisation or individual) as a visitor reaches it: /publishers, then the
+# publisher's card. Reports what the page shows; assertions live in the tests.
 
 import re
 
@@ -22,8 +22,12 @@ class PublisherOrgPage(BasePage):
     def org_card_hrefs(self) -> list:
         return [a.get_attribute("href") for a in self.driver.find_elements(*L.ORG_CARDS)]
 
+    def individual_card_hrefs(self) -> list:
+        return [a.get_attribute("href") for a in self.driver.find_elements(*L.INDIVIDUAL_CARDS)]
+
     def open_card(self, href, timeout=30):
-        card = next(a for a in self.driver.find_elements(*L.ORG_CARDS) if a.get_attribute("href") == href)
+        cards = self.driver.find_elements(*L.ORG_CARDS) + self.driver.find_elements(*L.INDIVIDUAL_CARDS)
+        card = next(a for a in cards if a.get_attribute("href") == href)
         self.driver.execute_script("arguments[0].scrollIntoView({block:'center'})", card)
         self.driver.execute_script("arguments[0].click()", card)
         WebDriverWait(self.driver, timeout).until(lambda d: d.current_url == href, message=f"card did not open {href}")
@@ -49,3 +53,11 @@ class PublisherOrgPage(BasePage):
 
     def dataset_hrefs(self) -> set:
         return {a.get_attribute("href") for a in self.driver.find_elements(*L.DATASET_LINKS)}
+
+    def usecase_hrefs(self, expected=0, timeout=30) -> set:
+        """Use case cards on the default Use Cases tab, once `expected` of them have shown."""
+        try:
+            WebDriverWait(self.driver, timeout).until(lambda d: len(d.find_elements(*L.USECASE_LINKS)) >= expected)
+        except TimeoutException:  # the test reports the shortfall
+            pass
+        return {a.get_attribute("href") for a in self.driver.find_elements(*L.USECASE_LINKS)}
