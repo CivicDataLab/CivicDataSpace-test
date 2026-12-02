@@ -45,15 +45,15 @@ def run(caller, query, variables=None):
     return gql(caller, query, variables)
 
 
-def data(body, name):
-    assert "errors" not in body, f"{name}: GraphQL errors {body['errors']}"
+def data(body, name, target):
+    assert "errors" not in body, f"{name} on {target}: GraphQL errors {body['errors']}"
     return body["data"][name]
 
 
-def ok(body, name):
+def ok(body, name, target):
     """The data of a {success, errors, data} mutation that must have succeeded."""
-    payload = data(body, name)
-    assert payload["success"], f"{name} failed: {payload['errors']}"
+    payload = data(body, name, target)
+    assert payload["success"], f"{name} on {target} failed: {payload['errors']}"
     return payload["data"]
 
 

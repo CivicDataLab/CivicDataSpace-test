@@ -46,22 +46,22 @@ def dataset(owner):
 @pytest.fixture(scope="module")
 def resource(owner, dataset):
     body = upload(owner, UPLOAD, {"i": {"dataset": dataset, "files": [None]}}, "variables.i.files.0", f"{unique_name()}.csv")
-    return data(body, "createFileResources")[0]["id"]
+    return data(body, "createFileResources", f"dataset {dataset}")[0]["id"]
 
 
 def _saved(body, name, target):
-    result = data(body, name)
+    result = data(body, name, target)
     assert result["__typename"] == "TypeResource", f"{name} on {target} did not save: {result}"
     return result["id"]
 
 
 def _resource(owner, resource_id):
-    return data(owner.gql(RESOURCE, {"r": resource_id}), "resourceById")
+    return data(owner.gql(RESOURCE, {"r": resource_id}), "resourceById", f"resource {resource_id}")
 
 
 def _listed(owner, dataset):
     return [r["id"] for r in data(owner.gql("query($d: UUID!){ datasetResources(datasetId:$d){ id } }", {"d": dataset}),
-                                  "datasetResources")]
+                                  "datasetResources", f"dataset {dataset}")]
 
 
 def test_create_file_resource_adds_an_empty_resource(owner, dataset):
@@ -94,7 +94,7 @@ def test_update_file_resource_puts_a_file_in_an_empty_resource(owner, dataset):
 
 def test_deleted_file_resource_is_gone(owner, dataset, resource):
     doomed = _saved(owner.gql(CREATE, {"i": {"dataset": dataset}}), "createFileResource", dataset)
-    assert data(owner.gql(DELETE, {"r": doomed}), "deleteFileResource") is True, f"deleteFileResource {doomed} did not return true"
+    assert data(owner.gql(DELETE, {"r": doomed}), "deleteFileResource", f"resource {doomed}") is True, f"deleteFileResource {doomed} did not return true"
     left = _listed(owner, dataset)
     assert doomed not in left, f"resource {doomed} is still listed on dataset {dataset} after deleteFileResource"
     assert resource in left, f"deleting resource {doomed} also removed resource {resource} of dataset {dataset}"

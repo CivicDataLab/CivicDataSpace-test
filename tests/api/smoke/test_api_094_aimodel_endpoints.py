@@ -43,15 +43,15 @@ def model(owner):
 
 @pytest.fixture(scope="module")
 def endpoint(owner, model):
-    return ok(owner.gql(CREATE, {"i": {"modelId": model, "url": "https://example.org/v0"}}), "createModelEndpoint")["id"]
+    return ok(owner.gql(CREATE, {"i": {"modelId": model, "url": "https://example.org/v0"}}), "createModelEndpoint", f"model {model}")["id"]
 
 
 def _endpoints(caller, model):
-    return {e["id"]: e for e in data(run(caller, READ, {"m": model}), "getModelEndpoints")}
+    return {e["id"]: e for e in data(run(caller, READ, {"m": model}), "getModelEndpoints", f"model {model}")}
 
 
 def test_created_endpoint_reads_back(owner, model):
-    created = ok(owner.gql(CREATE, {"i": {"modelId": model, **SAVED}}), "createModelEndpoint")
+    created = ok(owner.gql(CREATE, {"i": {"modelId": model, **SAVED}}), "createModelEndpoint", f"model {model}")
     stored = _endpoints(owner, model).get(created["id"])
     assert stored, f"endpoint {created['id']} created on model {model} is not listed by getModelEndpoints"
     wrong = {k: (stored[k], v) for k, v in SAVED.items() if stored[k] != v}
@@ -60,7 +60,7 @@ def test_created_endpoint_reads_back(owner, model):
 
 def test_update_changes_only_the_given_fields(owner, model, endpoint):
     before = _endpoints(owner, model)[endpoint]
-    ok(owner.gql(UPDATE, {"i": {"id": endpoint, **EDITED}}), "updateModelEndpoint")
+    ok(owner.gql(UPDATE, {"i": {"id": endpoint, **EDITED}}), "updateModelEndpoint", f"endpoint {endpoint}")
     after = _endpoints(owner, model)[endpoint]
     wrong = {k: (after[k], v) for k, v in EDITED.items() if after[k] != v}
     assert not wrong, f"updateModelEndpoint on {endpoint} did not save (stored, sent): {wrong}"
@@ -71,8 +71,8 @@ def test_update_changes_only_the_given_fields(owner, model, endpoint):
 
 def test_deleted_endpoint_is_gone(owner, model, endpoint):
     doomed = ok(owner.gql(CREATE, {"i": {"modelId": model, "url": "https://example.org/v9", "isPrimary": False}}),
-                "createModelEndpoint")["id"]
-    result = data(owner.gql(DELETE, {"e": doomed}), "deleteModelEndpoint")
+                "createModelEndpoint", f"model {model}")["id"]
+    result = data(owner.gql(DELETE, {"e": doomed}), "deleteModelEndpoint", f"endpoint {doomed}")
     assert result["success"] and result["data"] is True, f"deleteModelEndpoint {doomed} failed: {result}"
     left = _endpoints(owner, model)
     assert doomed not in left, f"endpoint {doomed} is still listed on model {model} after deleteModelEndpoint"
@@ -95,7 +95,7 @@ WRITES = {
 def test_outsider_cannot_change_endpoints(owner, outsider, model, endpoint, name):
     mutation, variables = WRITES[name]
     before = _endpoints(owner, model)
-    result = data(outsider.gql(mutation, variables(model, endpoint)), name)
+    result = data(outsider.gql(mutation, variables(model, endpoint)), name, f"model {model}")
     messages = " ".join((result["errors"] or {}).get("nonFieldErrors") or [])
     assert not result["success"] and "permission" in messages, (
         f"{name} by account {OUTSIDER} (no role in {ORG}) on model {model} / endpoint {endpoint} was not refused "

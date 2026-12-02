@@ -34,13 +34,13 @@ def owner():
 @pytest.fixture(scope="module")
 def grantee():
     api = account(OUTSIDER)
-    api.user_id = data(api.gql("{ me { id } }"), "me")["id"]
+    api.user_id = data(api.gql("{ me { id } }"), "me", f"account {OUTSIDER}")["id"]
     return api
 
 
 @pytest.fixture(scope="module")
 def roles(owner):
-    return {r["name"]: r["id"] for r in data(owner.gql("{ roles { id name } }"), "roles")}
+    return {r["name"]: r["id"] for r in data(owner.gql("{ roles { id name } }"), "roles", "the role list")}
 
 
 @pytest.fixture(scope="module")
@@ -50,7 +50,7 @@ def draft(owner, grantee):
     try:
         body = upload(owner, UPLOAD, {"i": {"dataset": ids["dataset"], "files": [None]}}, "variables.i.files.0",
                       f"{unique_name()}.csv")
-        ids["file"] = data(body, "createFileResources")[0]["id"]
+        ids["file"] = data(body, "createFileResources", f"dataset {ids['dataset']}")[0]["id"]
         yield ids
     finally:
         delete(owner, "dataset", ids["dataset"])
@@ -60,7 +60,7 @@ def draft(owner, grantee):
 
 def _grant(grantee, dataset):
     """The grantee's role name on `dataset`, or None."""
-    grants = data(grantee.gql("{ userPermissions { datasets { datasetId roleName } } }"), "userPermissions")["datasets"]
+    grants = data(grantee.gql("{ userPermissions { datasets { datasetId roleName } } }"), "userPermissions", f"account {OUTSIDER}")["datasets"]
     return next((g["roleName"] for g in grants if g["datasetId"] == dataset), None)
 
 
@@ -69,14 +69,14 @@ def _assign(caller, user_id, dataset, role_id):
 
 
 def _granted(owner, grantee, draft, roles, role):
-    result = data(_assign(owner, grantee.user_id, draft["dataset"], roles[role]), "assignDatasetPermission")
+    result = data(_assign(owner, grantee.user_id, draft["dataset"], roles[role]), "assignDatasetPermission", f"dataset {draft['dataset']}")
     assert result["success"], f"the owner could not give account {OUTSIDER} {role} on dataset {draft['dataset']}: {result}"
     got = _grant(grantee, draft["dataset"])
     assert got == role, f"after granting {role}, account {OUTSIDER} holds {got!r} on dataset {draft['dataset']}"
 
 
 def _sees(grantee, draft):
-    return draft["file"] in [r["id"] for r in data(grantee.gql(FILES, {"d": draft["dataset"]}), "datasetResources")]
+    return draft["file"] in [r["id"] for r in data(grantee.gql(FILES, {"d": draft["dataset"]}), "datasetResources", f"dataset {draft['dataset']}")]
 
 
 def _add_file(grantee, draft):
@@ -84,7 +84,7 @@ def _add_file(grantee, draft):
     body = grantee.gql(ADD_FILE, {"i": {"dataset": draft["dataset"]}})
     if body.get("errors"):
         return " ".join(e["message"] for e in body["errors"])
-    return data(body, "createFileResource")["id"]
+    return data(body, "createFileResource", f"dataset {draft['dataset']}")["id"]
 
 
 def _refused(body):
@@ -114,17 +114,17 @@ def test_editor_grant_lets_the_grantee_change_the_draft(owner, grantee, draft, r
     _granted(owner, grantee, draft, roles, "editor")
     assert _sees(grantee, draft), f"editor account {OUTSIDER} cannot see the files of draft dataset {draft['dataset']}"
     added = _add_file(grantee, draft)
-    listed = [r["id"] for r in data(owner.gql(FILES, {"d": draft["dataset"]}), "datasetResources")]
+    listed = [r["id"] for r in data(owner.gql(FILES, {"d": draft["dataset"]}), "datasetResources", f"dataset {draft['dataset']}")]
     assert added in listed, f"editor account {OUTSIDER} could not add a file to draft dataset {draft['dataset']}: {added}"
 
 
 def test_viewer_grant_lets_the_grantee_see_but_not_change(owner, grantee, draft, roles):
     _granted(owner, grantee, draft, roles, "viewer")
     assert _sees(grantee, draft), f"viewer account {OUTSIDER} cannot see the files of draft dataset {draft['dataset']}"
-    before = data(owner.gql(FILES, {"d": draft["dataset"]}), "datasetResources")
+    before = data(owner.gql(FILES, {"d": draft["dataset"]}), "datasetResources", f"dataset {draft['dataset']}")
     added = _add_file(grantee, draft)
     assert "permission" in added, f"viewer account {OUTSIDER} added resource {added} to draft dataset {draft['dataset']}"
-    after = data(owner.gql(FILES, {"d": draft["dataset"]}), "datasetResources")
+    after = data(owner.gql(FILES, {"d": draft["dataset"]}), "datasetResources", f"dataset {draft['dataset']}")
     assert after == before, f"a viewer's refused add still changed dataset {draft['dataset']}: {before} -> {after}"
 
 
