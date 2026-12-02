@@ -17,3 +17,4 @@ tests/provider/functional/test_prv_func_209_publication_fields.py::test_prv_func
 tests/provider/functional/test_prv_func_209_publication_fields.py::test_prv_func_209f_details_are_saved_and_shown_in_review  # intermittent in CI: same contributor add step; passes locally
 tests/api/smoke/test_api_098_organization_profile_reads.py::test_api_098c_sector_count_includes_its_own_use_cases  # DataSpaceBackend: org sector count skips use cases the org owns (not filed yet)
 tests/api/smoke/test_api_101_cors_and_query_limits.py::test_api_101a_cors_does_not_trust_an_arbitrary_origin  # DataSpaceBackend#289
+tests/api/smoke/test_api_101_cors_and_query_limits.py::test_api_101c_oversized_query_is_refused  # DataSpaceBackend#328
