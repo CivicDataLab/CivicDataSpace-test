@@ -1,6 +1,5 @@
 # pages/provider/members_page.py
 
-import time
 
 from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
 from selenium.webdriver.common.by import By
@@ -65,16 +64,10 @@ class MembersPage(BasePage):
         return self.find(L.DIALOG_TITLE).text.strip()
 
     def pick_user(self, search: str, full_name: str):
-        """Type into 'Select user' and click the suggestion called `full_name`.
-
-        The list is fetched with the text as it stood one keystroke earlier, so
-        an extra character makes it match the whole of `search`.
-        """
+        """Type into 'Select user' and click the suggestion called `full_name`."""
         box = self.wait.until(EC.element_to_be_clickable(L.USER_INPUT))
         box.click()
         box.send_keys(search)
-        time.sleep(1.5)  # let the typed text settle, or the extra character reuses the stale one
-        box.send_keys("x")
         self.wait_with_timeout(20).until(
             EC.element_to_be_clickable((By.XPATH, L.USER_OPTION.format(name=full_name))),
             message=f"No user called {full_name!r} was offered for {search!r}",
