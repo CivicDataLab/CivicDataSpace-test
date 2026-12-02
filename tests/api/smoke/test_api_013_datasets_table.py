@@ -151,13 +151,17 @@ def test_status_counts_ignore_the_status_filter_itself(anon_graphql_client):
     PUBLISHED instead could not tell the two behaviours apart.
     """
     query = "{ datasetsTable(includePublic: true%s) { totalItemsCount statusCounts { status count } } }"
-    unfiltered = anon_graphql_client.query(query % "")["datasetsTable"]
-    if not unfiltered["statusCounts"]:
-        pytest.skip("no published datasets on dev")
-    drafts = anon_graphql_client.query(
-        query % ', filters: [{field: "status", condition: "exact", value: "DRAFT"}]'
-    )["datasetsTable"]
-    assert drafts["totalItemsCount"] == 0, f"the status filter should still apply to rows: {drafts}"
+    # Other workers publish and unpublish datasets while this runs, so a count can move between the two reads: read the pair again.
+    for _ in range(4):
+        unfiltered = anon_graphql_client.query(query % "")["datasetsTable"]
+        if not unfiltered["statusCounts"]:
+            pytest.skip("no published datasets on dev")
+        drafts = anon_graphql_client.query(
+            query % ', filters: [{field: "status", condition: "exact", value: "DRAFT"}]'
+        )["datasetsTable"]
+        assert drafts["totalItemsCount"] == 0, f"the status filter should still apply to rows: {drafts}"
+        if drafts["statusCounts"] == unfiltered["statusCounts"]:
+            break
     assert drafts["statusCounts"] == unfiltered["statusCounts"], (
         "adding a status filter must not change statusCounts "
         f"(unfiltered={unfiltered['statusCounts']}, filtered={drafts['statusCounts']})"
