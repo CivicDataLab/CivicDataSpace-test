@@ -28,3 +28,9 @@ class RouteODatasetFileLocators:
     RENAME = CARD + "//button[normalize-space()='Rename']"
     NAME_INPUT = CARD + "//input[@name='fileName']"
     NAMES = "//main//article//p[@id=ancestor::article[1]/@aria-labelledby]"
+
+
+class RouteOImageLocators:
+    # A labelled image field ("Logo", "Cover Image") and its Remove button.
+    REMOVE = "//main//*[normalize-space(text())='{label}']/ancestor::div[.//button[normalize-space()='Remove']][1]//button[normalize-space()='Remove']"
+    PREVIEW = "//main//*[normalize-space(text())='{label}']/ancestor::div[.//button[normalize-space()='Remove']][1]//img"
