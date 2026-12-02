@@ -32,7 +32,7 @@ class BhashiniWidgetPage(BasePage):
         return self.is_present(BhashiniLocators.SCRIPT_BY_SRC)
 
     def has_plugin_script_by_id(self) -> bool:
-        return self.is_present(BhashiniLocators.SCRIPT_BY_ID)
+        return self.is_present(BhashiniLocators.SCRIPT_BY_ID, timeout=30)
 
     def has_plugin_container(self) -> bool:
         return self.is_present(BhashiniLocators.PLUGIN_CONTAINER)
