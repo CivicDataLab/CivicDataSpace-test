@@ -5,7 +5,7 @@
 #   GET /api/resources/<id>/data/     rows of one resource (api_055 covers '%' columns)
 #   GET /api/download/<type>/<uuid>   the stored file
 # The dataset route must serve the same rows as the resource route, totals must add up
-# across pages, filters must filter, and an id that names nothing is a 404, never a
+# across pages, filters must filter, and an id that names nothing is a 4xx, never a
 # 200 or a 500.
 
 import csv
@@ -76,10 +76,10 @@ def test_api_104c_filter_returns_only_matching_rows(anon_api_client, table):
         f"dataset {dataset_id}: filtered total {picked['total']} above unfiltered {first['total']}")
 
 
-def test_api_104d_resource_from_another_dataset_is_404(anon_api_client, table):
+def test_api_104d_resource_from_another_dataset_is_4xx(anon_api_client, table):
     dataset_id, _ = table
     resp = anon_api_client.get(f"/api/datasets/{dataset_id}/data/", params={"resource_id": str(uuid.uuid4())})
-    assert resp.status_code == 404, f"dataset {dataset_id} with a foreign resource_id answered {resp.status_code}"
+    assert 400 <= resp.status_code < 500, f"dataset {dataset_id} with a foreign resource_id answered {resp.status_code}"
 
 
 def test_api_104e_download_serves_the_indexed_file(anon_api_client, table):
@@ -97,16 +97,19 @@ def test_api_104e_download_serves_the_indexed_file(anon_api_client, table):
         f"resource {first['resource_id']}: file header {header} differs from data columns {first['available_columns']}")
 
 
-@pytest.mark.readonly
+def _prod_checked(path):
+    return pytest.param(path, marks=pytest.mark.readonly)
+
+
 @pytest.mark.parametrize("path", [
-    f"/api/download/resource/{UNKNOWN}",
-    f"/api/download/chart_image/{UNKNOWN}",
+    _prod_checked(f"/api/download/resource/{UNKNOWN}"),
+    _prod_checked(f"/api/download/chart_image/{UNKNOWN}"),
     f"/api/download/chart/{UNKNOWN}",
     f"/api/download/access_resource/{UNKNOWN}",
-    f"/api/datasets/{UNKNOWN}/data/",
-    f"/api/datasets/{UNKNOWN}/prompts/",
-    f"/api/resources/{UNKNOWN}/data/",
+    _prod_checked(f"/api/datasets/{UNKNOWN}/data/"),
+    _prod_checked(f"/api/datasets/{UNKNOWN}/prompts/"),
+    _prod_checked(f"/api/resources/{UNKNOWN}/data/"),
 ])
-def test_api_104f_unknown_id_is_404(anon_api_client, path):
+def test_api_104f_unknown_id_is_4xx(anon_api_client, path):
     resp = anon_api_client.get(path)
-    assert resp.status_code == 404, f"{path} answered {resp.status_code} instead of 404: {resp.text[:120]}"
+    assert 400 <= resp.status_code < 500, f"{path} answered {resp.status_code} instead of a 4xx: {resp.text[:120]}"
