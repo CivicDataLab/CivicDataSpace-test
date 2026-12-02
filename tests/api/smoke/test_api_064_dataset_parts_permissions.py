@@ -6,7 +6,7 @@
 # and only people who can edit the dataset can change them.
 #
 # The owner (account 4) builds a draft with one file, chart, chart image and
-# access model. An outsider (account 3, in none of 4's orgs) and an anonymous
+# access model. An outsider (account 2, in none of 4's orgs) and an anonymous
 # caller must read none of them and change none of them. The owner reading all
 # of them is the control that makes the "sees nothing" checks mean something.
 #
@@ -25,7 +25,7 @@ from utils.provider_api import ProviderAPI
 
 pytestmark = [pytest.mark.api, pytest.mark.smoke, pytest.mark.deployed_pr("DataSpaceBackend#267")]
 
-OWNER, OUTSIDER = 4, 3  # account 3 is in none of account 4's orgs (see test_api_056)
+OWNER, OUTSIDER = 4, 2  # account 2 is in none of account 4's orgs; not account 3, which api_067 briefly adds to them
 UPLOAD = "mutation($i: CreateFileResourceInput!){ createFileResources(fileResourceInput:$i){ id } }"
 ACCESS_MODEL = """mutation($i: AccessModelInput!){ createAccessModel(accessModelInput:$i){
   __typename ... on TypeAccessModel { id } ... on OperationInfo { messages { message } } } }"""
