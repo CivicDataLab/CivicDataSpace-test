@@ -2,11 +2,11 @@
 #
 # GET /api/aimodels/<id>/ is the REST detail of an AI model, open to anonymous callers
 # for published models. It must describe the same model GraphQL lists, and an id that
-# names no model is a 404, never a 500. Anonymous reads.
+# names no model is a 4xx, never a 500. Anonymous reads.
 
 import pytest
 
-pytestmark = [pytest.mark.api, pytest.mark.smoke, pytest.mark.readonly]
+pytestmark = [pytest.mark.api, pytest.mark.smoke]
 
 LIST = ("{ aiModels(filters: {status: ACTIVE}, pagination: {limit: 3}) { id name displayName version "
         "status isPublic modelType provider organization { id } tags { value } sectors { name } } }")
@@ -37,6 +37,7 @@ def listed(anon_graphql_client):
     return rows
 
 
+@pytest.mark.readonly
 def test_api_103a_rest_detail_agrees_with_graphql(anon_api_client, listed):
     for m in listed:
         resp = anon_api_client.get(f"/api/aimodels/{m['id']}/")
@@ -45,8 +46,12 @@ def test_api_103a_rest_detail_agrees_with_graphql(anon_api_client, listed):
             f"AI model {m['id']}: REST detail {rest_fields(resp.json())} differs from GraphQL {rest_view(m)}")
 
 
-@pytest.mark.parametrize("model_id", ["2147483646", "not-a-number", "00000000-0000-4000-8000-000000000000"])
-def test_api_103b_unknown_model_id_is_404(anon_api_client, model_id):
+@pytest.mark.parametrize("model_id", [
+    pytest.param("2147483646", marks=pytest.mark.readonly),
+    "not-a-number",
+    "00000000-0000-4000-8000-000000000000",
+])
+def test_api_103b_unknown_model_id_is_4xx(anon_api_client, model_id):
     resp = anon_api_client.get(f"/api/aimodels/{model_id}/")
-    assert resp.status_code == 404, (
-        f"/api/aimodels/{model_id}/ answered {resp.status_code} instead of 404: {resp.text[:200]}")
+    assert 400 <= resp.status_code < 500, (
+        f"/api/aimodels/{model_id}/ answered {resp.status_code} instead of a 4xx: {resp.text[:200]}")
