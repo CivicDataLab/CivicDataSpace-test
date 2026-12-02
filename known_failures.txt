@@ -19,3 +19,8 @@ tests/api/smoke/test_api_098_organization_profile_reads.py::test_api_098c_sector
 tests/api/smoke/test_api_101_cors_and_query_limits.py::test_api_101a_cors_does_not_trust_an_arbitrary_origin  # DataSpaceBackend#289
 tests/api/smoke/test_api_101_cors_and_query_limits.py::test_api_101c_oversized_query_is_refused  # DataSpaceBackend#328
 tests/consumer/functional/test_con_auth_flows.py::TestValidationCopy  # DataSpaceKeycloakTheme#49
+tests/api/smoke/test_api_108_resource_schema_format_change.py::test_column_format_change_is_kept_or_refused  # not filed yet: format change reported saved, re-index re-infers it
+tests/api/smoke/test_api_109_invalid_input_refused.py::test_endpoint_url_that_is_not_a_url_is_refused  # not filed yet: createModelEndpoint saves any url
+tests/api/smoke/test_api_109_invalid_input_refused.py::test_empty_version_label_is_refused  # not filed yet (backend saves ""); FE side DataSpaceFrontend#530
+tests/api/smoke/test_api_109_invalid_input_refused.py::test_schema_update_for_an_unknown_column_is_refused  # not filed yet: unknown column ids skipped, success reported
+tests/api/smoke/test_api_109_invalid_input_refused.py::test_list_replace_with_an_unknown_id_is_refused  # not filed yet: list replaces drop unknown ids silently
