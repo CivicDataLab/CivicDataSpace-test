@@ -1,6 +1,5 @@
 # pages/provider/members_page.py
 
-import time
 
 from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
 from selenium.webdriver.common.by import By
@@ -65,20 +64,34 @@ class MembersPage(BasePage):
         return self.find(L.DIALOG_TITLE).text.strip()
 
     def pick_user(self, search: str, full_name: str):
-        """Type into 'Select user' and click the suggestion called `full_name`.
-
-        The list is fetched with the text as it stood one keystroke earlier, so
-        an extra character makes it match the whole of `search`.
-        """
+        """Type into 'Select user' and click the suggestion called `full_name`."""
         box = self.wait.until(EC.element_to_be_clickable(L.USER_INPUT))
         box.click()
         box.send_keys(search)
-        time.sleep(1.5)  # let the typed text settle, or the extra character reuses the stale one
-        box.send_keys("x")
         self.wait_with_timeout(20).until(
             EC.element_to_be_clickable((By.XPATH, L.USER_OPTION.format(name=full_name))),
             message=f"No user called {full_name!r} was offered for {search!r}",
         ).click()
+        return self
+
+    def type_user_search(self, text: str):
+        """Type into 'Select user' as a person would, without picking a suggestion."""
+        box = self.wait.until(EC.element_to_be_clickable(L.USER_INPUT))
+        box.click()
+        box.send_keys(text)
+        return self
+
+    def user_suggestions(self) -> list[str]:
+        """Names in the suggestion list under 'Select user', in the order shown."""
+        try:
+            return [e.text.strip() for e in self.driver.find_elements(*L.USER_OPTIONS)]
+        except StaleElementReferenceException:  # the list re-rendered while reading
+            return self.user_suggestions()
+
+    def close_dialog(self):
+        """Dismiss the dialog with Escape; nothing is submitted."""
+        self.find(L.USER_INPUT).send_keys("\ue00c")
+        self.wait_with_timeout(10).until(EC.invisibility_of_element_located(L.DIALOG), message="Escape did not close the dialog")
         return self
 
     def pick_role(self, role: str):

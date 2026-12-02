@@ -20,6 +20,7 @@ class MembersLocators:
     DIALOG_TITLE = (By.XPATH, "//*[@role='dialog']//h2[contains(@class,'headingLg')]")
     USER_INPUT = (By.XPATH, "//*[@role='dialog']//input[@id='combobox']")
     USER_OPTION = "//*[@role='dialog']//div[contains(@class,'cursor-pointer') and normalize-space()='{name}']"
+    USER_OPTIONS = (By.XPATH, "//*[@role='dialog']//div[contains(@class,'cursor-pointer')]")
     ROLE_SELECT = (By.XPATH, "//*[@role='dialog']//button[@id=//label[normalize-space()='Select a role *']/@for]")
     ROLE_OPTION = "//*[@id='{listbox}']//*[@role='option' and normalize-space()='{role}']"
     SUBMIT = "//*[@role='dialog']//button[normalize-space()='{label}']"

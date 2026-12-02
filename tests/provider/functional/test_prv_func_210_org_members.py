@@ -66,7 +66,7 @@ def test_prv_func_210a_add_edit_and_remove_a_member(driver, logged_in_provider, 
     page.open_add_dialog()
     assert page.dialog_title() == "Add Admin / Member"
     assert not page.is_submit_enabled("Add"), "Add was enabled with no user and no role"
-    page.pick_user(me["username"].split("@")[0], full_name)  # the only user whose handle starts like that
+    page.pick_user(me["firstName"], full_name)  # search matches names, not email handles (DataSpaceBackend#341)
     assert not page.is_submit_enabled("Add"), "Add was enabled with no role"
     page.pick_role("Editor")
     assert page.is_submit_enabled("Add"), "Add stayed disabled with a user and a role"

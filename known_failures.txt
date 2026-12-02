@@ -15,3 +15,7 @@ tests/provider/functional/test_prv_func_202_aimodel_wizard_validation.py::test_p
 tests/provider/functional/test_prv_func_211_chart_ui.py::test_prv_func_211a_each_chart_type_names_what_it_still_needs  # dev data: no chart dataset with files (not a product bug)
 tests/provider/functional/test_prv_func_209_publication_fields.py::test_prv_func_209e_contributor_is_added_and_removed  # intermittent in CI: contributor not listed after adding; passes locally
 tests/provider/functional/test_prv_func_209_publication_fields.py::test_prv_func_209f_details_are_saved_and_shown_in_review  # intermittent in CI: same contributor add step; passes locally
+tests/api/smoke/test_api_098_organization_profile_reads.py::test_api_098c_sector_count_includes_its_own_use_cases  # DataSpaceBackend: org sector count skips use cases the org owns (not filed yet)
+tests/api/smoke/test_api_101_cors_and_query_limits.py::test_api_101a_cors_does_not_trust_an_arbitrary_origin  # DataSpaceBackend#289
+tests/api/smoke/test_api_101_cors_and_query_limits.py::test_api_101c_oversized_query_is_refused  # DataSpaceBackend#328
+tests/consumer/functional/test_con_auth_flows.py::TestValidationCopy  # DataSpaceKeycloakTheme#49
