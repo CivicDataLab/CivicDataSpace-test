@@ -5,6 +5,7 @@
 
 import re
 
+from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 
@@ -28,3 +29,29 @@ class SearchPage(BasePage):
 
     def result_hrefs(self) -> set:
         return {a.get_attribute("href") for a in self.driver.find_elements(*L.RESULT_LINKS)}
+
+    def open_type(self, base_url, types, timeout=30):
+        """Open /search narrowed to one type, as the AI Models breadcrumb does."""
+        self.visit(f"{base_url.rstrip('/')}/search?types={types}")
+        WebDriverWait(self.driver, timeout).until(lambda d: self.result_hrefs(), message=f"/search?types={types} listed nothing")
+        return self
+
+    def open_first_result(self, path, timeout=30):
+        """Click the first /<path>/ result; return its href once the page has navigated there."""
+        link = next(a for a in self.driver.find_elements(*L.RESULT_LINKS) if f"/{path}/" in (a.get_attribute("href") or ""))
+        href = link.get_attribute("href")
+        self.driver.execute_script("arguments[0].scrollIntoView({block:'center'})", link)
+        self.driver.execute_script("arguments[0].click()", link)
+        WebDriverWait(self.driver, timeout).until(lambda d: d.current_url.split("?")[0] == href.split("?")[0],
+                                                  message=f"clicking {href} did not open it")
+        return href
+
+    def text(self) -> str:
+        return self.driver.find_element(*L.BODY).text
+
+    def shows(self, text, timeout=30) -> bool:
+        try:
+            WebDriverWait(self.driver, timeout).until(lambda d: text in self.text())
+            return True
+        except TimeoutException:
+            return False
