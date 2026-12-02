@@ -34,3 +34,4 @@ tests/provider/smoke/test_prv_021_wizard_validation.py::test_prv_021_failed_cont
 tests/provider/functional/test_prv_func_244_chart_field_remove.py::test_prv_func_244b_legacy_form_remove_drops_the_second_y_column[individual]  # DataSpaceFrontend#576
 tests/provider/functional/test_prv_func_244_chart_field_remove.py::test_prv_func_244b_legacy_form_remove_drops_the_second_y_column[org]  # DataSpaceFrontend#576
 tests/consumer/functional/test_con_func_302_published_usecase.py::test_detail_shows_platform_url_status_and_dates  # DataSpaceFrontend#579
+tests/consumer/functional/test_con_func_306_legacy_authors_publication.py::test_con_func_306_publication_authors_are_listed_and_cited[legacy]  # DataSpaceFrontend#577
