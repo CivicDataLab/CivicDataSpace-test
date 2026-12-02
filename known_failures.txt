@@ -24,3 +24,10 @@ tests/api/smoke/test_api_103_aimodel_rest_detail.py::test_api_103b_unknown_model
 tests/api/smoke/test_api_104_dataset_data_and_download.py::test_api_104f_unknown_id_is_4xx[/api/download/chart/00000000-0000-4000-8000-000000000000]  # DataSpaceBackend#351
 tests/api/smoke/test_api_104_dataset_data_and_download.py::test_api_104f_unknown_id_is_4xx[/api/download/access_resource/00000000-0000-4000-8000-000000000000]  # DataSpaceBackend#351
 tests/api/smoke/test_api_106_dynamic_chart.py::test_api_106b_bad_chart_request_is_4xx[unknown-column]  # DataSpaceBackend#351
+tests/provider/functional/test_prv_func_227_dataset_usecase_outsider.py::test_prv_func_227a_dataset_editor_is_refused_to_an_account_with_no_role  # DataSpaceFrontend#574
+tests/provider/functional/test_prv_func_227_dataset_usecase_outsider.py::test_prv_func_227b_use_case_builder_is_refused_to_an_account_with_no_role  # DataSpaceFrontend#574
+tests/provider/functional/test_prv_func_228_collaborative_outsider.py::test_prv_func_228a_collaborative_editor_is_refused_to_an_account_with_no_role  # DataSpaceFrontend#574
+tests/provider/functional/test_prv_func_229_admin_page_outsider.py::test_prv_func_229a_admin_page_is_refused_to_an_account_without_admin_rights[5-viewer]  # DataSpaceFrontend#574
+tests/provider/functional/test_prv_func_229_admin_page_outsider.py::test_prv_func_229a_admin_page_is_refused_to_an_account_without_admin_rights[2-None]  # DataSpaceFrontend#574
+tests/provider/functional/test_prv_func_238_collaborative_remove_image.py::test_prv_func_238_remove_the_logo_keeps_the_cover  # DataSpaceBackend#361
+tests/provider/functional/test_prv_func_239_usecase_remove_thumbnail.py::test_prv_func_239_remove_the_thumbnail  # DataSpaceBackend#361
