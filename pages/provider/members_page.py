@@ -81,6 +81,26 @@ class MembersPage(BasePage):
         ).click()
         return self
 
+    def type_user_search(self, text: str):
+        """Type into 'Select user' as a person would, without picking a suggestion."""
+        box = self.wait.until(EC.element_to_be_clickable(L.USER_INPUT))
+        box.click()
+        box.send_keys(text)
+        return self
+
+    def user_suggestions(self) -> list[str]:
+        """Names in the suggestion list under 'Select user', in the order shown."""
+        try:
+            return [e.text.strip() for e in self.driver.find_elements(*L.USER_OPTIONS)]
+        except StaleElementReferenceException:  # the list re-rendered while reading
+            return self.user_suggestions()
+
+    def close_dialog(self):
+        """Dismiss the dialog with Escape; nothing is submitted."""
+        self.find(L.USER_INPUT).send_keys("\ue00c")
+        self.wait_with_timeout(10).until(EC.invisibility_of_element_located(L.DIALOG), message="Escape did not close the dialog")
+        return self
+
     def pick_role(self, role: str):
         trigger = self.wait.until(EC.element_to_be_clickable(L.ROLE_SELECT))
         trigger.click()
