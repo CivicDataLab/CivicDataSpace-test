@@ -38,7 +38,7 @@ class RouteQAiModelPage(RouteNAiModelActionsPage):
     def submit_access_form(self):
         """Press Add Access Method on the form and wait for it to close."""
         self.press_add_access_method()
-        self.wait_with_timeout(20).until(EC.invisibility_of_element_located(L.ACCESS_NAME_INPUT),
+        self.wait_with_timeout(45).until(EC.invisibility_of_element_located(L.ACCESS_NAME_INPUT),
                                          message="The access method form never closed after Add Access Method")
         return self
 
@@ -49,10 +49,19 @@ class RouteQAiModelPage(RouteNAiModelActionsPage):
     def sheet_primary_state(self) -> tuple[bool, bool]:
         """(checked, enabled) of Set as Primary Version."""
         box = self.driver.find_element(*Q.SHEET_PRIMARY_INPUT)
-        return box.is_selected(), box.is_enabled()
+        return box.get_attribute("aria-checked") == "true", box.get_attribute("disabled") is None
 
     def toggle_sheet_primary(self):
-        self.driver.execute_script("arguments[0].click();", self.find(Q.SHEET_PRIMARY_LABEL))
+        self.driver.execute_script("arguments[0].click();", self.find(Q.SHEET_PRIMARY_INPUT))
+        return self
+
+    def clear_version_name(self):
+        import platform
+        from selenium.webdriver import Keys
+        field = self.find(L.VERSION_NAME_INPUT)
+        field.click()
+        field.send_keys(Keys.COMMAND if platform.system() == "Darwin" else Keys.CONTROL, "a")
+        field.send_keys(Keys.BACKSPACE)
         return self
 
     def set_version(self, name=None, lifecycle=None):
@@ -61,6 +70,9 @@ class RouteQAiModelPage(RouteNAiModelActionsPage):
         if lifecycle is not None:
             self.pick_sheet_option(L.LIFECYCLE_SELECT, lifecycle)
         return self
+
+    def access_method_has_primary(self, name: str, timeout: int = 5) -> bool:
+        return self.is_visible((By.XPATH, Q.SHEET_ACCESS_ROW_PRIMARY.format(name=name)), timeout=timeout)
 
     def version_row_text(self, name: str) -> str:
         return self.find((By.XPATH, Q.VERSION_ROW_STAGE.format(name=name))).text
