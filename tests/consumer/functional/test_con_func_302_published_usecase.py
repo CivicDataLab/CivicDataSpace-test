@@ -7,6 +7,7 @@
 import datetime
 
 import pytest
+from selenium.webdriver.common.by import By
 
 from pages.consumer.published_item_page import PublishedItemPage
 from tests.consumer.functional.conftest import unpublish_kind
@@ -26,8 +27,11 @@ def _detail(page, base_url, uc):
 def test_detail_shows_provider_values(page, base_url, published_usecase):
     uc = published_usecase
     text = _detail(page, base_url, uc).text()
+    # Goals are badges since DataSpaceFrontend 7f055715: the name is in each badge's label, not in the page text.
+    badges = [b.get_attribute("aria-label") or "" for b in page.driver.find_elements(By.CSS_SELECTOR, "ul[aria-label='Goals'] [aria-label]")]
+    assert any(uc["sdg"]["name"] in b for b in badges), f"SDG {uc['sdg']['name']!r} is not among the goal badges {badges}"
     for value in (uc["title"], uc["summary"], uc["tag"], uc["sector"]["name"], uc["geography"]["name"],
-                  uc["sdg"]["name"], f"Published {datetime.date.today().strftime('%d %b %Y')}"):
+                  f"Published {datetime.date.today().strftime('%d %b %Y')}"):
         assert value in text, f"{value!r} missing from use case detail"
 
 
