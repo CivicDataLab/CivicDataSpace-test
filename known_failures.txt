@@ -15,7 +15,18 @@ tests/provider/functional/test_prv_func_202_aimodel_wizard_validation.py::test_p
 tests/provider/functional/test_prv_func_211_chart_ui.py::test_prv_func_211a_each_chart_type_names_what_it_still_needs  # dev data: no chart dataset with files (not a product bug)
 tests/provider/functional/test_prv_func_209_publication_fields.py::test_prv_func_209e_contributor_is_added_and_removed  # intermittent in CI: contributor not listed after adding; passes locally
 tests/provider/functional/test_prv_func_209_publication_fields.py::test_prv_func_209f_details_are_saved_and_shown_in_review  # intermittent in CI: same contributor add step; passes locally
-tests/api/smoke/test_api_098_organization_profile_reads.py::test_api_098c_sector_count_includes_its_own_use_cases  # DataSpaceBackend: org sector count skips use cases the org owns (not filed yet)
+tests/api/smoke/test_api_098_organization_profile_reads.py::test_api_098c_sector_count_includes_its_own_use_cases  # DataSpaceBackend#346
 tests/api/smoke/test_api_101_cors_and_query_limits.py::test_api_101a_cors_does_not_trust_an_arbitrary_origin  # DataSpaceBackend#289
 tests/api/smoke/test_api_101_cors_and_query_limits.py::test_api_101c_oversized_query_is_refused  # DataSpaceBackend#328
 tests/consumer/functional/test_con_auth_flows.py::TestValidationCopy  # DataSpaceKeycloakTheme#49
+tests/api/smoke/test_api_108_resource_schema_format_change.py::test_column_format_change_is_kept_or_refused  # DataSpaceBackend#347
+tests/api/smoke/test_api_109_invalid_input_refused.py::test_endpoint_url_that_is_not_a_url_is_refused  # DataSpaceBackend#348
+tests/api/smoke/test_api_109_invalid_input_refused.py::test_empty_version_label_is_refused  # DataSpaceBackend#349 (FE side #530)
+tests/api/smoke/test_api_109_invalid_input_refused.py::test_schema_update_for_an_unknown_column_is_refused  # DataSpaceBackend#350
+tests/api/smoke/test_api_109_invalid_input_refused.py::test_list_replace_with_an_unknown_id_is_refused  # DataSpaceBackend#350
+tests/api/smoke/test_api_103_aimodel_rest_detail.py::test_api_103b_unknown_model_id_is_4xx[not-a-number]  # DataSpaceBackend#351
+tests/api/smoke/test_api_103_aimodel_rest_detail.py::test_api_103b_unknown_model_id_is_4xx[00000000-0000-4000-8000-000000000000]  # DataSpaceBackend#351
+tests/api/smoke/test_api_104_dataset_data_and_download.py::test_api_104f_unknown_id_is_4xx[/api/download/chart/00000000-0000-4000-8000-000000000000]  # DataSpaceBackend#351
+tests/api/smoke/test_api_104_dataset_data_and_download.py::test_api_104f_unknown_id_is_4xx[/api/download/access_resource/00000000-0000-4000-8000-000000000000]  # DataSpaceBackend#351
+tests/api/smoke/test_api_106_dynamic_chart.py::test_api_106b_bad_chart_request_is_4xx[unknown-column]  # DataSpaceBackend#351
+tests/api/smoke/test_api_110_publisher_search_no_duplicates.py::test_api_110a_publisher_search_lists_each_publisher_once  # DataSpaceBackend#352

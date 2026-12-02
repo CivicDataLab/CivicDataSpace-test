@@ -88,7 +88,8 @@ class PublishedItemPage(BasePage):
     def click_back(self, timeout=20) -> str:
         """Press the cover's Back control; return the URL it lands on."""
         before = self.driver.current_url
-        self.find(L.COVER_BACK).click()
+        # A script click: while the page settles, its container can cover the control and a native click is refused.
+        self.driver.execute_script("arguments[0].click();", self.find(L.COVER_BACK))
         WebDriverWait(self.driver, timeout).until(lambda d: d.current_url != before, message="Back did not leave the page")
         return self.driver.current_url
 
@@ -100,3 +101,19 @@ class PublishedItemPage(BasePage):
                 return True
             time.sleep(5)
         return False
+
+    def open_detail_without_history(self, base_url, kind, key, expect_text=None, timeout=30):
+        """Open a detail page in a fresh tab, as a shared link does: the tab has no earlier page to go back to."""
+        # window.open, not a new tab plus get(): get() leaves the tab's about:blank behind as a history entry.
+        self.driver.execute_script("window.open(arguments[0])", f"{base_url.rstrip('/')}/{DETAIL_PATHS[kind]}/{key}")
+        self.driver.switch_to.window(self.driver.window_handles[-1])
+        self._wait_text(
+            lambda t: (expect_text is not None and expect_text in t) or any(n in t for n in L.NOT_FOUND_TEXTS), timeout
+        )
+        return self
+
+    def history_length(self) -> int:
+        return self.driver.execute_script("return window.history.length;")
+
+    def result_hrefs(self, path) -> set:
+        return {a.get_attribute("href") for a in self.driver.find_elements(By.XPATH, L.RESULT_LINK.format(path=path))}

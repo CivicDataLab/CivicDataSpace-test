@@ -51,3 +51,13 @@ class EditorWizardLocators:
     PUBLISH_BUTTON = "//button[normalize-space()='Publish {entity}']"
     REVIEW_NO_FILE = "//*[contains(normalize-space(text()), 'Add at least one dataset file to continue')]"
     PUBLISHED_ROW = "//table//tbody/tr[.//*[contains(normalize-space(),'{name}')]]//*[normalize-space()='Published']"
+
+    # "People & Organisations" (use case Connect, collaborative People): one picker for people (contributors) and
+    # organisations (partners or supporters, switched by a role select per row).
+    PEOPLE_SEARCH = "Search people or organisations..."
+    PEOPLE_HEADING = "People & Organisations"
+    PICKER_ROW = "//button[contains(@class,'entity-row-picker') and contains(@class,'menuItem')][.//*[normalize-space(text())='{title}']]"
+    # A connected row shows a spinner instead of its relationship select until its save lands.
+    RELATIONSHIP_SELECT = ("//section[.//h3[starts-with(normalize-space(),'People & Organisations')]]"
+                           "//div[contains(@class,'entity-row-picker') and contains(concat(@class,' '),'__card ')]"
+                           "[.//p[normalize-space()='{title}']]//button[@role='combobox']")
