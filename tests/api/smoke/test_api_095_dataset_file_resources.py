@@ -1,7 +1,8 @@
 # tests/api/smoke/test_api_095_dataset_file_resources.py
 #
 # A dataset's file resources: createFileResource, updateFileResource,
-# deleteFileResource, updateFileResourceSchema and resetFileResourceSchema.
+# deleteFileResource, updateFileResourceSchema, resetFileResourceSchema and
+# createMajorVersion.
 # What the owner saves reads back through datasetResources / resourceById, and
 # someone with no role in the dataset's organization cannot change any of it.
 #
@@ -21,6 +22,7 @@ UPDATE = "mutation($i: UpdateFileResourceInput!){ updateFileResource(fileResourc
 DELETE = "mutation($r: UUID!){ deleteFileResource(resourceId:$r) }"
 SCHEMA = "mutation($i: SchemaUpdateInput!){ updateFileResourceSchema(schemaUpdateInput:$i){ %s } }" % UNION
 RESET = "mutation($r: UUID!){ resetFileResourceSchema(resourceId:$r){ %s } }" % UNION
+MAJOR = "mutation($i: CreateMajorVersionInput!){ createMajorVersion(input:$i){ %s } }" % UNION
 RESOURCE = ("query($r: UUID!){ resourceById(resourceId:$r){ id name description previewEnabled "
             "fileDetails { file { name } format } schema { id fieldName format description } } }")
 VIEW = ("query($d: UUID!, $r: UUID!){ datasetResources(datasetId:$d){ id name } resourceById(resourceId:$r){ "
@@ -120,6 +122,17 @@ def test_reset_schema_rebuilds_columns_from_the_file(owner, resource):
     assert not kept, f"resetFileResourceSchema on {resource} did not rebuild the column list: rows {sorted(kept)} survived"
 
 
+def test_major_version_can_be_cut_twice(owner, resource):
+    # The resource's version is not readable through the API (TypeResource has no
+    # version field, and the resource's activity feed comes back empty), so this
+    # checks what can be seen: each call is saved, and the second one, numbered
+    # from the stored first, does not collide with it on (resource, version).
+    for n in (1, 2):
+        body = owner.gql(MAJOR, {"i": {"resourceId": resource, "description": f"zz-auto major version {n}"}})
+        saved = _saved(body, "createMajorVersion", resource)
+        assert saved == resource, f"createMajorVersion {n} on resource {resource} answered for resource {saved}"
+
+
 @pytest.fixture(scope="module")
 def outsider():
     return account(OUTSIDER)
@@ -131,6 +144,7 @@ WRITES = {
     "deleteFileResource": (DELETE, lambda d, r: {"r": r}),
     "updateFileResourceSchema": (SCHEMA, lambda d, r: {"i": {"resource": r, "updates": []}}),
     "resetFileResourceSchema": (RESET, lambda d, r: {"r": r}),
+    "createMajorVersion": (MAJOR, lambda d, r: {"i": {"resourceId": r, "description": "zz-auto outsider"}}),
 }
 
 
