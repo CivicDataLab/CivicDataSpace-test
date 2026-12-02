@@ -73,3 +73,7 @@ class CreateDatasetLocators:
 
     # ---- Review & Publish ----
     PUBLISH_DATASET_BUTTON = "//main//button[normalize-space()='Publish Dataset']"
+
+    # A data file's details sheet ("View"): one description box per column, named by the schema row id.
+    FILE_SHEET = "//*[@role='dialog']"
+    COLUMN_DESCRIPTION = FILE_SHEET + "//textarea[@name='field-{field_id}']"
