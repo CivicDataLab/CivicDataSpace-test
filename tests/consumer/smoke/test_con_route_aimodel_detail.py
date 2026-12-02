@@ -6,7 +6,6 @@
 # page must show that model's display name, publisher and model type.
 
 import os
-from urllib.parse import urlparse
 
 import pytest
 import requests
@@ -26,11 +25,14 @@ def test_con_route_aimodel_page_shows_the_model(driver):
     if not models:
         pytest.skip(f"no public AI model on {API_BASE_URL}")
 
-    page = SearchPage(driver, timeout=30).open_type(BASE_URL, "aimodel")
-    href = page.open_first_result("aimodels")
-    slug = urlparse(href).path.rstrip("/").rsplit("/", 1)[-1]
-    model = models.get(slug)
-    assert model, f"{BASE_URL}/search?types=aimodel links {href}, which the AI model search API does not list"
+    # Not a zz-auto model: the suite creates and deletes those while this runs.
+    stable = {s: m for s, m in models.items() if not (m.get("display_name") or m["name"]).startswith("zz-auto")}
+    if not stable:
+        pytest.skip(f"no stable public AI model on {API_BASE_URL}")
+    slug, model = next(iter(stable.items()))
+    href = f"{BASE_URL}/aimodels/{slug}"
+    page = SearchPage(driver, timeout=30)
+    page.visit(href)
 
     who = f"{href} (AI model {model['id']})"
     name = (model.get("display_name") or model["name"]).strip()
