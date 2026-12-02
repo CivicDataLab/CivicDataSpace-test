@@ -4,7 +4,7 @@
 # re-check with userPermissions before trusting):
 #   account 4 - admin of test_org_4, editor of test_org_5
 #   account 5 - admin of test_org_5, viewer of test_org_4
-#   account 3 - member of neither
+#   account 2 - member of neither (not account 3: api_067 briefly adds it to both orgs)
 #
 # Roles as seeded (authorization/management/commands/init_roles.py):
 #   editor: view, add, change; no delete.  viewer: view only.
@@ -24,7 +24,7 @@ pytestmark = [pytest.mark.api, pytest.mark.smoke]
 ROLES = {
     "viewer": (5, "test_org_4", 4),
     "editor": (4, "test_org_5", 5),
-    "outsider": (3, "test_org_4", 4),
+    "outsider": (2, "test_org_4", 4),
 }
 EXPECT = {  # what each role may do with an org's drafts
     "viewer": {"create": False, "update": False, "delete": False, "list": True},
