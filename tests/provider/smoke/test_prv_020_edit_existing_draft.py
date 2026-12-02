@@ -74,7 +74,9 @@ def _edit_collaborative(driver, sector, stem):
 
     def check():
         reloaded = page.reload()
-        assert reloaded.get_collaborative_name_value() == f"{stem} renamed"
+        reloaded.wait_with_timeout(20).until(  # the form fills in after the page loads
+            lambda d: reloaded.get_collaborative_name_value() == f"{stem} renamed",
+            message=f"The name field read {reloaded.get_collaborative_name_value()!r} after the reload, not the saved name")
         assert f"Edited description {stem}" in reloaded.get_description_value()
         assert sector in reloaded.get_selected_sectors()
         assert reloaded.get_platform_url_value() == "https://example.com/edited"
