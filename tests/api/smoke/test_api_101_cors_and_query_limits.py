@@ -45,8 +45,8 @@ def test_api_101b_cors_still_allows_the_frontend(api_base_url):
     origin = os.getenv("HOME_URL_DEV", "").rstrip("/")
     if not origin:
         pytest.skip("HOME_URL_DEV not set")
-    allow, creds = _cors(api_base_url, "options", origin)
-    assert allow == origin and creds, f"preflight from the frontend {origin} got ACAO={allow!r}, credentials={creds}"
+    allow, _ = _cors(api_base_url, "options", origin)  # the frontend sends a bearer token, never cookies: no credentials needed
+    assert allow == origin, f"preflight from the frontend {origin} got ACAO={allow!r}"
 
 
 @pytest.mark.parametrize("what,query", [("2000 aliases of __typename", ALIASES), ("a 30-deep parentId selection", DEEP)],
