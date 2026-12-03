@@ -43,10 +43,13 @@ class UseCaseLocators:
     DETAIL_DASHBOARD_IFRAME = (By.XPATH, "//main//iframe")
 
     # Use case cover, story rail, dataset cards and topic chips (DataSpaceFrontend #512)
-    COVER_BACK = (By.XPATH, "//main//a[normalize-space()='Back']")
-    COVER_META = (By.XPATH, "//main//a[normalize-space()='Back']/following-sibling::div[1]")
+    COVER_BACK = (By.XPATH, "//main//*[self::a or self::button][normalize-space()='Back']")
+    COVER_META = (By.XPATH, "//main//*[self::a or self::button][normalize-space()='Back']/following-sibling::div[1]")
     COVER_PUBLISHER = (By.XPATH, "//main//a[.//span[normalize-space()='Organisation' or normalize-space()='Individual']]")
     CONTENTS_LINKS = (By.XPATH, "//main//nav[@aria-label='Contents']//a")
+    # The story body (DataSpaceFrontend RichTextRenderer renders the use case's
+    # `summary` field here): a div.rich-text-content wrapping div.ql-editor.
+    STORY_BODY = (By.XPATH, "//main//div[contains(concat(' ', normalize-space(@class), ' '), ' rich-text-content ')]//div[contains(concat(' ', normalize-space(@class), ' '), ' ql-editor ')]")
     CONTRIBUTOR_LINKS = (By.XPATH, "//main//section[@aria-label='Contributors']//li//a")
     DATASET_CARD_LINKS = (By.XPATH, "//main//h2[normalize-space()='Datasets behind this story']/following-sibling::ul//li//a")
 

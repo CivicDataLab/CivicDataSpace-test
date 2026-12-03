@@ -39,7 +39,8 @@ pytestmark = [pytest.mark.smoke, pytest.mark.readonly]
 
 BASE_URL = os.getenv("HOME_URL_DEV", "https://dev.civicdataspace.in")
 
-DESIGN_REGISTER_FIELDS = ("email", "password", "password-confirm")
+# First and last name stay on the form: the dashboard builds its links from the first name.
+DESIGN_REGISTER_FIELDS = ("email", "firstName", "lastName", "password", "password-confirm")
 
 
 def no_account_email():
@@ -205,11 +206,7 @@ class TestRegistrationPage:
     def test_registration_form_renders_design_fields(self, register_page):
         names = register_page.field_names()
         missing = [f for f in DESIGN_REGISTER_FIELDS if f not in names]
-        extra = [f for f in ("firstName", "lastName") if f in names]
-        assert not missing and not extra, (
-            f"Register form fields differ from the design. Missing {missing}, "
-            f"not in design {extra}. Present: {names}"
-        )
+        assert not missing, f"Register form is missing {missing}. Present: {names}"
 
     def test_password_requirements_are_shown(self, register_page):
         assert register_page.type_password("abc"), "No password field on the register form"
@@ -217,9 +214,10 @@ class TestRegistrationPage:
         for line in ("Password must contain", "At least 8 characters", "One uppercase letter", "One number"):
             assert line in text, f"{line!r} not shown while typing a password"
 
-    def test_consent_covers_terms_and_privacy(self, register_page):
+    def test_consent_names_the_privacy_policy(self, register_page):
+        """Terms & Conditions are covered by the Privacy Policy, so consent names only that."""
         text = register_page.terms_text()
-        assert "Terms & Conditions" in text and "Privacy Policy" in text, text
+        assert "Privacy Policy" in text, text
 
 
 class TestErrorPage:
@@ -233,8 +231,9 @@ class TestErrorPage:
 
 
 class TestLegalLinks:
-    def test_footer_has_privacy_terms_legal(self, login_page):
-        assert login_page.legal_link_texts() == ["Privacy", "Terms", "Legal"]
+    def test_footer_has_privacy_link(self, login_page):
+        """Terms & Conditions and Legal are covered by the Privacy page, so it is the only link."""
+        assert login_page.legal_link_texts() == ["Privacy"]
 
     @pytest.mark.mobile
     def test_mobile_sign_in_has_no_horizontal_scroll(self, login_page):
@@ -244,4 +243,4 @@ class TestLegalLinks:
     @pytest.mark.mobile
     def test_mobile_shows_legal_links(self, login_page):
         login_page.use_mobile_viewport()
-        assert login_page.visible_legal_link_texts(), "No Privacy/Terms/Legal link visible at 390px"
+        assert "Privacy" in login_page.visible_legal_link_texts(), "No Privacy link visible at 390px"

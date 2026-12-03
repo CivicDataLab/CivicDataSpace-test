@@ -202,6 +202,14 @@ class EditorWizardPage(BasePage):
         search.send_keys(text)
         return self
 
+    def wait_for_picker_result(self, text: str, timeout: int = 20) -> list[str]:
+        """The picker's offered rows once one of them shows `text`."""
+        rows = lambda: [e.text.strip() for e in self.finds(W.PICKER_RESULT)]
+        self.wait_with_timeout(timeout).until(
+            lambda d: any(text in r for r in rows()), message=f"The picker never offered {text!r}; offered {rows()}"
+        )
+        return rows()
+
     def get_picker_empty_text(self) -> str:
         return self.wait_with_timeout(30).until(
             EC.visibility_of_element_located(W.PICKER_EMPTY), message="The picker never showed an empty state"
@@ -451,3 +459,35 @@ class EditorWizardPage(BasePage):
             return True
         except TimeoutException:
             return False
+
+    # ─── People & Organisations (EntityRowPicker with a relationship per row) ───
+
+    def add_person_or_org(self, query: str, title: str):
+        """Search the People & Organisations picker for `query` and add the row titled `title`."""
+        self.search_picker(W.PEOPLE_SEARCH, query)
+        self.wait_for_picker_result(title)
+        self.click_until(
+            (By.XPATH, W.PICKER_ROW.format(title=title)),
+            EC.visibility_of_element_located((By.XPATH, W.RELATIONSHIP_SELECT.format(title=title))),
+            message=f"{title!r} never showed (saved) under {W.PEOPLE_HEADING}",
+        )
+        return self
+
+    def set_relationship(self, title: str, role: str):
+        """Pick `role` (Partner / Supporter) in the connected organisation's relationship select."""
+        row_select = (By.XPATH, W.RELATIONSHIP_SELECT.format(title=title))
+        _, listbox = self._open_select(row_select)
+        self.wait_with_timeout(15).until(
+            EC.element_to_be_clickable((By.XPATH, W.SELECT_OPTION.format(listbox=listbox, text=role))),
+            message=f"No {role!r} relationship offered for {title!r}",
+        ).click()
+        # The row is re-rendered (a spinner while it is unlinked and linked again), so find it afresh.
+        self.wait_with_timeout(20).until(
+            lambda d: [e.text.strip() for e in self.present_now(row_select)] == [role],
+            message=f"{title!r} never read {role!r}",
+        )
+        return self
+
+    def relationship(self, title: str) -> str:
+        return self.wait.until(EC.visibility_of_element_located(
+            (By.XPATH, W.RELATIONSHIP_SELECT.format(title=title)))).text.strip()

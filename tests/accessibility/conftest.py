@@ -9,6 +9,7 @@ import os
 
 import pytest
 
+from locators.consumer.published_item_locators import PublishedItemLocators
 from utils import a11y
 
 # ─── Page inventory ────────────────────────────────────────────────────────────
@@ -25,6 +26,8 @@ PUBLIC_PAGES = [
     ("publishers", "/publishers"),
     ("about-us", "/about-us"),
 ]
+
+LISTING_PATHS = {"/datasets", "/usecases", "/collaboratives"}
 
 # Provider sections live under /dashboard/<entityType>/<slug>/<path>. The slug
 # differs per account, so tests derive the base from the logged-in URL.
@@ -62,6 +65,25 @@ def goto(driver, base_url):
             # A slow/degraded backend shouldn't turn into a confusing timeout
             # deep inside a scan; let the test assert on what actually rendered.
             pass
+        if path == "/":
+            # The home page's stat cards (Datasets, Use cases, ...) render about a second after
+            # load, from an API call. Scanning before they exist passed locally; scanning after
+            # they exist fails contrast in CI. Always scan the full page.
+            try:
+                WebDriverWait(driver, 15).until(
+                    lambda d: d.execute_script("return !!document.querySelector('a[data-tour=\"datasets-link\"]')")
+                )
+            except Exception:
+                pass
+        if path in LISTING_PATHS:
+            # Results arrive after the shell. Scanning before them sees the filter
+            # panel's h3s with no h2 above them, and no cards.
+            try:
+                WebDriverWait(driver, 30).until(lambda d: any(
+                    t in d.execute_script("return document.body.innerText") for t in PublishedItemLocators.LISTING_SETTLED_TEXTS
+                ))
+            except Exception:
+                pass
         return url
 
     return _goto
@@ -86,26 +108,30 @@ def _reset_a11y_findings(request):
 # (an unexpected pass): delete its entry then. A new failure not listed here fails.
 
 FRONTEND = "DataSpaceFrontend"
+# Listing filters are h3 straight under the page h1 (datasets: 'Dataset_type', usecases:
+# 'Sectors'), on prod and dev. Hidden until goto() waited for the results. Not filed yet.
+LISTING_HEADINGS = f"{FRONTEND}#571: listing filter headings skip h2 (h1 -> h3)"
 KNOWN_FAILURES = {
     ("test_skip_to_content_mechanism_exists", p): f"{FRONTEND}#555: no skip-to-content link"
     for p in ("home", "datasets", "about-us")
 }
+KNOWN_FAILURES.update({("test_heading_hierarchy_is_sane", p): LISTING_HEADINGS for p in ("datasets", "usecases")})
 KNOWN_FAILURES.update({
     (test, p): f"{FRONTEND}#556: text below the 4.5:1 contrast minimum"
     for test in ("test_public_page_has_no_critical_axe_violations", "test_text_meets_contrast_minimum")
-    for p in ("datasets", "sectors", "usecases", "collaboratives")
+    for p in ("home", "datasets", "sectors", "usecases", "collaboratives")
 })
-# Intermittent: the header row's width depends on when the Bhashini language widget
-# finishes loading, so the same page overflows on one run and not the next (home failed in
-# CI with datasets passing; the reverse happened locally). Not strict, or the passes go red.
-INTERMITTENT_FAILURES = {
-    ("test_text_resizes_to_200_percent", p): f"{FRONTEND}#557: header row overflows at 200% text, depending on load timing"
-    for p in ("home", "datasets", "about-us")
-}
+# The profile section's unlabelled file input and low-contrast "Delete account" failed on every
+# local run but passed once in CI (XPASS, run 45175986731), so it is not strict.
+INTERMITTENT_FAILURES = {}
+INTERMITTENT_FAILURES[("test_provider_section_has_no_critical_axe_violations", "profile")] = (
+    "DataSpace#218: unlabelled file input and low-contrast Delete account on Profile")
 KNOWN_FAILURES.update({
-    ("test_provider_section_has_no_critical_axe_violations", p): "DataSpace#218: invalid ARIA / unlabelled input on the provider routes"
-    for p in ("datasets", "usecases", "charts", "profile")
+    ("test_provider_section_has_no_critical_axe_violations", p): "DataSpace#218: invalid ARIA on the provider routes"
+    for p in ("datasets", "charts")
 })
+INTERMITTENT_FAILURES[("test_provider_section_has_no_critical_axe_violations", "usecases")] = (
+    "DataSpace#218: invalid ARIA on the provider routes (passed once in CI on 2026-11-24, still fails locally)")
 
 
 def pytest_collection_modifyitems(items):

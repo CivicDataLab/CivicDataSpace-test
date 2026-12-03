@@ -25,13 +25,26 @@ VIEWPORT_IDS = [p[0] for p in VIEWPORT_PAGES]
 
 
 def _wait_for_images(driver):
-    """Cards load after the app shell that goto() waits for; return once the image count holds for 3 s."""
+    """Card images load after the results goto() waits for; return once the image count holds for 3 s."""
     seen = []
     try:
         WebDriverWait(driver, 30, poll_frequency=1).until(
             lambda d: seen.append(d.execute_script("return document.images.length")) or seen[-4:].count(seen[-1]) == 4
         )
     except TimeoutException:  # a carousel or ticker keeps changing the count; check what rendered
+        pass
+
+
+def _wait_for_language_widget(driver):
+    """The Bhashini language picker is injected late and its closed list shows until the widget's CSS hides it.
+
+    Measuring in that gap reports the unstyled list as a header overflow, so wait until it is hidden.
+    """
+    try:
+        WebDriverWait(driver, 20).until(lambda d: d.execute_script(
+            "const dd = document.querySelector('.bhashini-dropdown-content');"
+            "return !!dd && getComputedStyle(dd).display === 'none';"))
+    except TimeoutException:  # widget failed to load; measure what rendered
         pass
 
 
@@ -77,8 +90,18 @@ def test_images_have_text_alternatives(driver, goto, page_id, path):
     assert not problems, f"{page_id} ({path}): {'; '.join(problems)} — {data['missing'][:5]}"
 
 
-@pytest.mark.xfail(reason="DataSpaceFrontend#551: card icons and logos use alt 'Logo'", strict=True, raises=AssertionError)
-@pytest.mark.parametrize("page_id,path", PUBLIC_PAGES, ids=PAGE_IDS)
+# DataSpaceFrontend#551 is fixed on the sectors, publishers and about-us pages;
+# the cards on these still use alt "Logo".
+STILL_PLACEHOLDER_ALT = {"home", "datasets", "usecases", "collaboratives"}
+ALT_PAGES = [
+    pytest.param(page_id, path, id=page_id, marks=pytest.mark.xfail(
+        reason="DataSpaceFrontend#551: card icons and logos use alt 'Logo'", strict=True, raises=AssertionError,
+    )) if page_id in STILL_PLACEHOLDER_ALT else pytest.param(page_id, path, id=page_id)
+    for page_id, path in PUBLIC_PAGES
+]
+
+
+@pytest.mark.parametrize("page_id,path", ALT_PAGES)
 def test_image_alt_is_not_a_placeholder(driver, goto, page_id, path):
     """WCAG 1.1.1: an alt of 'Logo' or 'image' says nothing about which sector or
     publisher the image shows. Images inside a link or button with its own
@@ -110,7 +133,7 @@ def test_text_meets_contrast_minimum(driver, goto, page_id, path):
     and background images), so re-implementing it here would be strictly worse.
     """
     goto(path)
-    results = a11y.run_axe_settled(driver, tags=["wcag2aa"])
+    results = a11y.run_axe(driver, tags=["wcag2aa"])
 
     contrast = [v for v in results.get("violations", []) if v.get("id") == "color-contrast"]
     node_count = sum(len(v.get("nodes", [])) for v in contrast)
@@ -136,6 +159,7 @@ def test_text_resizes_to_200_percent(driver, goto, page_id, path):
     text-only zoom; a layout that survives it will survive real user zoom.
     """
     goto(path)
+    _wait_for_language_widget(driver)
 
     before = driver.execute_script("""
         return { w: document.documentElement.scrollWidth,
@@ -192,6 +216,7 @@ def test_content_reflows_at_320px(driver, goto, page_id, path):
         # equivalent is for vertical text, 320 wide is the horizontal case).
         driver.set_window_size(320, 900)
         goto(path)
+        _wait_for_language_widget(driver)
 
         measured = driver.execute_script("""
             const de = document.documentElement;

@@ -13,7 +13,8 @@ from selenium.webdriver.support.ui import WebDriverWait
 from locators.consumer.published_item_locators import PublishedItemLocators as L
 from pages.base_page import BasePage
 
-DETAIL_PATHS = {"dataset": "datasets", "usecase": "usecases", "collaborative": "collaboratives", "aimodel": "aimodels"}
+DETAIL_PATHS = {"dataset": "datasets", "usecase": "usecases", "collaborative": "collaboratives", "aimodel": "aimodels",
+                "publication": "publications"}
 
 
 class PublishedItemPage(BasePage):
@@ -40,10 +41,12 @@ class PublishedItemPage(BasePage):
         except TimeoutException:
             return None
 
-    def open_detail(self, base_url, kind, key, expect_text, timeout=30):
-        """Open /<kind>/<id-or-slug>; wait until `expect_text` or a not-found message shows."""
+    def open_detail(self, base_url, kind, key, expect_text=None, timeout=30):
+        """Open /<kind>/<id-or-slug>; wait until `expect_text` (if given) or a not-found message shows."""
         self.visit(f"{base_url.rstrip('/')}/{DETAIL_PATHS[kind]}/{key}")
-        self._wait_text(lambda t: expect_text in t or any(n in t for n in L.NOT_FOUND_TEXTS), timeout)
+        self._wait_text(
+            lambda t: (expect_text is not None and expect_text in t) or any(n in t for n in L.NOT_FOUND_TEXTS), timeout
+        )
         return self
 
     def open_listing(self, base_url, path, timeout=30, **params):
@@ -55,7 +58,8 @@ class PublishedItemPage(BasePage):
     def open_tab(self, name):
         tab = self.find((By.XPATH, L.TAB.format(name)))
         self.driver.execute_script("arguments[0].scrollIntoView({block:'center'})", tab)
-        tab.click()
+        # The page shifts while it loads, so a real click can land on the panel above the tab: click it from the page.
+        self.driver.execute_script("arguments[0].click();", tab)
         return self
 
     def shows(self, text, timeout=10) -> bool:
@@ -70,6 +74,26 @@ class PublishedItemPage(BasePage):
     def external_links(self) -> list[str]:
         return [a.get_attribute("href") for a in self.driver.find_elements(*L.EXTERNAL_LINKS)]
 
+    def open_first_result(self, path, timeout=30):
+        """Click the listing's first /<path>/ result and wait for its cover's Back control."""
+        link = self.find((By.XPATH, L.RESULT_LINK.format(path=path)))
+        self.driver.execute_script("arguments[0].scrollIntoView({block:'center'})", link)
+        self.driver.execute_script("arguments[0].click()", link)
+        WebDriverWait(self.driver, timeout).until(lambda d: f"/{path}/" in d.current_url)
+        self.find(L.COVER_BACK)
+        return self
+
+    def has_result(self, path) -> bool:
+        return bool(self.driver.find_elements(By.XPATH, L.RESULT_LINK.format(path=path)))
+
+    def click_back(self, timeout=20) -> str:
+        """Press the cover's Back control; return the URL it lands on."""
+        before = self.driver.current_url
+        # A script click: while the page settles, its container can cover the control and a native click is refused.
+        self.driver.execute_script("arguments[0].click();", self.find(L.COVER_BACK))
+        WebDriverWait(self.driver, timeout).until(lambda d: d.current_url != before, message="Back did not leave the page")
+        return self.driver.current_url
+
     def listing_shows(self, base_url, path, text, present=True, attempts=4, **params) -> bool:
         """Reload the listing until `text` is (or is no longer) on it; search indexing lags a little."""
         for _ in range(attempts):
@@ -78,3 +102,19 @@ class PublishedItemPage(BasePage):
                 return True
             time.sleep(5)
         return False
+
+    def open_detail_without_history(self, base_url, kind, key, expect_text=None, timeout=30):
+        """Open a detail page in a fresh tab, as a shared link does: the tab has no earlier page to go back to."""
+        # window.open, not a new tab plus get(): get() leaves the tab's about:blank behind as a history entry.
+        self.driver.execute_script("window.open(arguments[0])", f"{base_url.rstrip('/')}/{DETAIL_PATHS[kind]}/{key}")
+        self.driver.switch_to.window(self.driver.window_handles[-1])
+        self._wait_text(
+            lambda t: (expect_text is not None and expect_text in t) or any(n in t for n in L.NOT_FOUND_TEXTS), timeout
+        )
+        return self
+
+    def history_length(self) -> int:
+        return self.driver.execute_script("return window.history.length;")
+
+    def result_hrefs(self, path) -> set:
+        return {a.get_attribute("href") for a in self.driver.find_elements(By.XPATH, L.RESULT_LINK.format(path=path))}

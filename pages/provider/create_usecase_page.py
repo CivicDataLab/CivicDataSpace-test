@@ -65,3 +65,14 @@ class CreateUsecasePage(EditorWizardPage):
 
     def get_text_block_value(self) -> str:
         return self.find(L.TEXT_BLOCK_EDITOR).text.strip()
+
+    # ─── Builder: Embedded Dashboard ────────────────────────────────────────────
+
+    def save_dashboard(self, link: str):
+        """Paste `link` into Dashboard URL and press Save Dashboard."""
+        self.clear_and_type(L.DASHBOARD_INPUT, link)
+        self.find(L.SAVE_DASHBOARD_BUTTON).click()
+        return self
+
+    def dashboard_value(self) -> str:
+        return self.find(L.DASHBOARD_INPUT).get_attribute("value")
