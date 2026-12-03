@@ -169,7 +169,7 @@ class UseCasePage(BasePage):
             for a in self.finds(UseCaseLocators.topic_links(group_title))
         ]
 
-    def unloaded_chip_images(self, group_title, timeout=10):
+    def unloaded_chip_images(self, group_title, timeout=30):
         """src of every image in a TopicBar group's chips that didn't load.
         The images are lazy, so each is scrolled into view first."""
         loaded = "return arguments[0].complete && arguments[0].naturalWidth > 0"

@@ -33,7 +33,7 @@ EXPECTED_SITEMAP_ENTITIES = [
     "sectors",
 ]
 
-EXPECTED_STATIC_PATHS = ["", "/datasets", "/usecases", "/collaboratives", "/publishers", "/sectors", "/about-us"]
+EXPECTED_STATIC_PATHS = ["", "/datasets", "/usecases", "/events", "/collaboratives", "/publishers", "/sectors", "/about-us"]
 
 PUBLISHERS_QUERY = (
     "query{getPublishers{__typename ... on TypeOrganization{id} ... on TypeUser{id}}}"
@@ -144,7 +144,7 @@ def test_prod_sitemap_legacy_main_redirects_to_index(prod_frontend_client):
 @pytest.mark.api
 @pytest.mark.seo
 def test_prod_sitemap_static_urls_match_expected(prod_frontend_client, frontend_base_url_prod):
-    """prod static.xml must contain exactly the 7 expected static page URLs."""
+    """prod static.xml must contain exactly the 8 expected static page URLs."""
     resp = prod_frontend_client.get("/sitemap/static.xml")
     assert resp.status_code == 200, f"prod static.xml failed ({resp.status_code}): {resp.text}"
     locs = _url_locs(resp.text)

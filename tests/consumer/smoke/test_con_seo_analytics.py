@@ -20,6 +20,8 @@ import time
 from urllib.parse import urlparse
 
 import pytest
+from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.support.ui import WebDriverWait
 
 pytestmark = pytest.mark.readonly
 
@@ -104,7 +106,16 @@ def test_prod_data_layer_has_config_call(driver):
     if not PROD_URL:
         pytest.skip("HOME_URL_PROD not set")
     driver.get(PROD_URL)
-    time.sleep(GA_SETTLE_SECONDS)
+
+    def _has_config_call(d):
+        layer = d.execute_script("return window.dataLayer;")
+        return isinstance(layer, list) and any(isinstance(e, list) and "config" in e for e in layer)
+
+    # A cold server loads the analytics script late, so poll instead of one fixed sleep.
+    try:
+        WebDriverWait(driver, 20).until(_has_config_call)
+    except TimeoutException:
+        pass
 
     data_layer = driver.execute_script("return window.dataLayer;")
     assert data_layer, "window.dataLayer is empty/undefined"
