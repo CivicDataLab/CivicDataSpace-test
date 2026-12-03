@@ -84,3 +84,8 @@ def test_rich_text_strips_event_handler_attributes(story_html):
 
 def test_rich_text_strips_unsupported_url_schemes(story_html):
     assert "javascript:" not in story_html.lower(), story_html
+
+
+def test_rich_text_runs_no_injected_script(story_html, uc_page):
+    assert not uc_page.driver.execute_script("return window[arguments[0]] !== undefined", f"__qa_{MARKER}__"), (
+        f"injected script ran on the use case page (__qa_{MARKER}__)")
