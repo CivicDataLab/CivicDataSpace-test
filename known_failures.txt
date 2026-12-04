@@ -48,3 +48,4 @@ tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_switch_to_auth
 tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_switch_to_auth_type_without_credentials_is_refused[BASIC]  # DataSpaceBackend#363
 tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_switch_to_auth_type_without_credentials_is_refused[OAUTH2]  # DataSpaceBackend#363
 tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_switch_to_auth_type_without_credentials_is_refused[CUSTOM]  # DataSpaceBackend#363
+tests/api/smoke/test_api_119_major_version_reads_back.py::test_major_versions_read_back_and_agree  # DataSpaceBackend#362 (fix is DataSpaceBackend#370, open)
