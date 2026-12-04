@@ -15,6 +15,11 @@ from tests.api.aimodel_files import ORG, OWNER, account, data, delete, ok, run, 
 pytestmark = [pytest.mark.api, pytest.mark.smoke]
 
 NEEDS_CREDENTIALS = ["BEARER", "API_KEY", "BASIC", "OAUTH2", "CUSTOM"]
+# Basic authentication takes the key as username:password (DataSpaceBackend#363's fix refuses anything else).
+def _key(auth):
+    return "user-test:key-test-not-real" if auth == "BASIC" else "key-test-not-real"
+
+
 RESULT = "success errors { nonFieldErrors } data { id apiAuthType apiKey }"
 NEW_VERSION = "mutation($i: CreateAIModelVersionInput!){ createAiModelVersion(input:$i){ success errors { nonFieldErrors } data { id } } }"
 NEW_PROVIDER = "mutation($i: CreateVersionProviderInput!){ createVersionProvider(input:$i){ %s } }" % RESULT
@@ -56,10 +61,10 @@ def test_create_without_credentials_is_refused(owner, parts, auth):
 
 @pytest.mark.parametrize("auth", NEEDS_CREDENTIALS)
 def test_create_with_credentials_is_saved(owner, parts, auth):
-    sent = {"versionId": parts["version"], "provider": "CUSTOM", "apiEndpointUrl": URL, "apiAuthType": auth, "apiKey": "key-test-not-real"}
+    sent = {"versionId": parts["version"], "provider": "CUSTOM", "apiEndpointUrl": URL, "apiAuthType": auth, "apiKey": _key(auth)}
     created = ok(owner.gql(NEW_PROVIDER, {"i": sent}), "createVersionProvider", f"version {parts['version']} {auth}")
     stored = _stored(owner, parts, created["id"])
-    assert stored and (stored["apiAuthType"], stored["apiKey"]) == (auth, "key-test-not-real"), (
+    assert stored and (stored["apiAuthType"], stored["apiKey"]) == (auth, _key(auth)), (
         f"provider {created['id']} on version {parts['version']} read back {stored} after saving {auth} with a key")
 
 
@@ -82,6 +87,6 @@ def test_switch_to_auth_type_without_credentials_is_refused(owner, parts, keyles
 
 @pytest.mark.parametrize("auth", NEEDS_CREDENTIALS)
 def test_switch_to_auth_type_with_credentials_is_saved(owner, parts, keyless, auth):
-    ok(owner.gql(UPDATE_PROVIDER, {"i": {"id": keyless, "apiAuthType": auth, "apiKey": "key-test-not-real"}}), "updateVersionProvider", f"provider {keyless} {auth}")
+    ok(owner.gql(UPDATE_PROVIDER, {"i": {"id": keyless, "apiAuthType": auth, "apiKey": _key(auth)}}), "updateVersionProvider", f"provider {keyless} {auth}")
     stored = _stored(owner, parts, keyless)
-    assert stored and (stored["apiAuthType"], stored["apiKey"]) == (auth, "key-test-not-real"), f"provider {keyless} read back {stored} after switching to {auth} with a key"
+    assert stored and (stored["apiAuthType"], stored["apiKey"]) == (auth, _key(auth)), f"provider {keyless} read back {stored} after switching to {auth} with a key"
