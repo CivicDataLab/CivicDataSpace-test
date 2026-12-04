@@ -50,3 +50,4 @@ tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_switch_to_auth
 tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_switch_to_auth_type_without_credentials_is_refused[CUSTOM]  # DataSpaceBackend#363
 tests/api/smoke/test_api_065_sdg_search_filter.py::test_unified_search_filters_by_sdg_code  # DataSpaceBackend#371
 tests/api/smoke/test_api_065_sdg_search_filter.py::test_per_type_search_filters_by_sdg_code[collaborative]  # DataSpaceBackend#371
+tests/consumer/smoke/test_con_route_listings.py::test_con_route_listing_matches_the_search_api[collaborative-collaboratives]  # DataSpaceBackend#371 (search keeps ghost collaboratives)
