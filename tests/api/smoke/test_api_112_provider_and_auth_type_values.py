@@ -71,7 +71,7 @@ def test_every_provider_value_reads_back(owner, parts, provider):
 
 @pytest.mark.parametrize("auth", AUTH_TYPES)
 def test_every_auth_type_reads_back_on_a_provider(owner, parts, auth):
-    extra = {"apiKey": "key-test-not-real", "apiAuthHeaderName": "X-Zz-Auto-Auth", "apiKeyPrefix": "Basic" if auth == "BASIC" else "Bearer"}
+    extra = {"apiKey": "user-test:key-test-not-real" if auth == "BASIC" else "key-test-not-real", "apiAuthHeaderName": "X-Zz-Auto-Auth", "apiKeyPrefix": "Basic" if auth == "BASIC" else "Bearer"}
     if auth == "NONE":
         extra = {}
     sent, pid = _save(owner, parts, provider="CUSTOM", apiAuthType=auth, **extra)
