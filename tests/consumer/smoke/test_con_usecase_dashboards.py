@@ -15,7 +15,7 @@ import pytest
 
 from pages.consumer.usecase_page import UseCasePage
 from utils.usecase_api import dashboards_by_usecase as _dashboards_by_usecase
-from utils.usecase_api import gql, published_usecase_ids
+from utils.usecase_api import chunked, gql, published_usecase_ids
 
 # The section titles and layout asserted here are the #512 revamp; prod still
 # renders the old page until that ships, so the file skips there.
@@ -73,8 +73,10 @@ def test_superset_dashboard_is_embedded_standalone(uc_page, superset_usecase):
 def test_dashboards_render_above_datasets(uc_page, dashboards_by_usecase):
     api = os.environ["API_BASE_URL"]
     ids = [u for u, dash in dashboards_by_usecase.items() if any(_is_web_url(d["link"]) for d in dash)]
-    fields = " ".join(f"u{i}: useCase(pk:{i}){{ datasets{{ id }} }}" for i in ids)
-    counts = gql(api, "{ " + fields + " }") if ids else {}
+    counts = {}
+    for chunk in chunked(ids):
+        fields = " ".join(f"u{i}: useCase(pk:{i}){{ datasets{{ id }} }}" for i in chunk)
+        counts.update(gql(api, "{ " + fields + " }"))
     uc_id = next((i for i in ids if counts[f"u{i}"]["datasets"]), None)
     if uc_id is None:
         pytest.skip("No published use case has both an embeddable dashboard and datasets")
