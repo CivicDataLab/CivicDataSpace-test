@@ -14,15 +14,8 @@ tests/provider/functional/test_prv_func_202_aimodel_wizard_validation.py::test_p
 tests/provider/functional/test_prv_func_202_aimodel_wizard_validation.py::test_prv_func_202i_cancel_discards_new_version  # DataSpaceFrontend#530
 tests/provider/functional/test_prv_func_209_publication_fields.py::test_prv_func_209e_contributor_is_added_and_removed  # intermittent in CI: contributor not listed after adding; passes locally
 tests/provider/functional/test_prv_func_209_publication_fields.py::test_prv_func_209f_details_are_saved_and_shown_in_review  # intermittent in CI: same contributor add step; passes locally
-tests/api/smoke/test_api_101_cors_and_query_limits.py::test_api_101c_oversized_query_is_refused  # DataSpaceBackend#328
 tests/consumer/functional/test_con_auth_flows.py::TestValidationCopy  # DataSpaceKeycloakTheme#49
 tests/api/smoke/test_api_108_resource_schema_format_change.py::test_column_format_change_is_kept_or_refused  # DataSpaceBackend#347
-tests/api/smoke/test_api_109_invalid_input_refused.py::test_empty_version_label_is_refused  # DataSpaceBackend#349 (FE side #530)
-tests/api/smoke/test_api_103_aimodel_rest_detail.py::test_api_103b_unknown_model_id_is_4xx[not-a-number]  # DataSpaceBackend#351
-tests/api/smoke/test_api_103_aimodel_rest_detail.py::test_api_103b_unknown_model_id_is_4xx[00000000-0000-4000-8000-000000000000]  # DataSpaceBackend#351
-tests/api/smoke/test_api_104_dataset_data_and_download.py::test_api_104f_unknown_id_is_4xx[/api/download/chart/00000000-0000-4000-8000-000000000000]  # DataSpaceBackend#351
-tests/api/smoke/test_api_104_dataset_data_and_download.py::test_api_104f_unknown_id_is_4xx[/api/download/access_resource/00000000-0000-4000-8000-000000000000]  # DataSpaceBackend#351
-tests/api/smoke/test_api_106_dynamic_chart.py::test_api_106b_bad_chart_request_is_4xx[unknown-column]  # DataSpaceBackend#351
 tests/provider/functional/test_prv_func_227_dataset_usecase_outsider.py::test_prv_func_227a_dataset_editor_is_refused_to_an_account_with_no_role  # DataSpaceFrontend#574
 tests/provider/functional/test_prv_func_227_dataset_usecase_outsider.py::test_prv_func_227b_use_case_builder_is_refused_to_an_account_with_no_role  # DataSpaceFrontend#574
 tests/provider/functional/test_prv_func_228_collaborative_outsider.py::test_prv_func_228a_collaborative_editor_is_refused_to_an_account_with_no_role  # DataSpaceFrontend#574
@@ -37,14 +30,7 @@ tests/consumer/functional/test_con_func_302_published_usecase.py::test_detail_sh
 tests/consumer/functional/test_con_func_306_legacy_authors_publication.py::test_con_func_306_publication_authors_are_listed_and_cited[legacy]  # DataSpaceFrontend#577
 tests/provider/functional/test_prv_func_249_profile_picture_remove.py::test_prv_func_249b_remove_on_a_saved_picture_deletes_it[user]  # DataSpaceFrontend#578
 tests/provider/functional/test_prv_func_249_profile_picture_remove.py::test_prv_func_249b_remove_on_a_saved_picture_deletes_it[org]  # DataSpaceFrontend#578
-tests/api/smoke/test_api_116_framework_class_domain_status_values.py::test_provider_unknown_value_is_refused[hfModelClass-zz-NotAModelClass]  # DataSpaceBackend#364
-tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_create_without_credentials_is_refused[BEARER]  # DataSpaceBackend#363
-tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_create_without_credentials_is_refused[API_KEY]  # DataSpaceBackend#363
-tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_create_without_credentials_is_refused[BASIC]  # DataSpaceBackend#363
-tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_create_without_credentials_is_refused[OAUTH2]  # DataSpaceBackend#363
-tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_create_without_credentials_is_refused[CUSTOM]  # DataSpaceBackend#363
-tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_switch_to_auth_type_without_credentials_is_refused[BEARER]  # DataSpaceBackend#363
-tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_switch_to_auth_type_without_credentials_is_refused[API_KEY]  # DataSpaceBackend#363
-tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_switch_to_auth_type_without_credentials_is_refused[BASIC]  # DataSpaceBackend#363
-tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_switch_to_auth_type_without_credentials_is_refused[OAUTH2]  # DataSpaceBackend#363
-tests/api/smoke/test_api_115_auth_type_needs_credentials.py::test_switch_to_auth_type_without_credentials_is_refused[CUSTOM]  # DataSpaceBackend#363
+tests/api/smoke/test_api_065_sdg_search_filter.py::test_unified_search_filters_by_sdg_code  # DataSpaceBackend#371
+tests/api/smoke/test_api_065_sdg_search_filter.py::test_per_type_search_filters_by_sdg_code[collaborative]  # DataSpaceBackend#371
+tests/consumer/smoke/test_con_route_listings.py::test_con_route_listing_matches_the_search_api[collaborative-collaboratives]  # DataSpaceBackend#371 (search keeps ghost collaboratives)
+tests/api/smoke/test_api_119_major_version_reads_back.py::test_major_versions_read_back_and_agree  # DataSpaceBackend#362 (fix is DataSpaceBackend#370, open)
