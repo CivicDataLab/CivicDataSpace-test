@@ -20,7 +20,7 @@ from tests.api.aimodel_files import ORG, OUTSIDER, OWNER, account, anonymous, da
 
 pytestmark = [pytest.mark.api, pytest.mark.smoke]
 
-SECRET_KEY = f"{unique_name()}-key-test-not-real"
+SECRET_KEY = f"user-test:{unique_name()}-key-test-not-real"  # username:password, as BASIC now requires
 SECRET_HF = f"hf_{unique_name()}_not_real"
 SECRET_HEADER = f"{unique_name()}-header-not-real"
 CASES = [("BASIC", "CUSTOM"), ("OAUTH2", "LLAMA_CUSTOM"), ("CUSTOM", "HUGGINGFACE")]

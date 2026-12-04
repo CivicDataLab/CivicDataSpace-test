@@ -53,7 +53,7 @@ def version():
     try:
         version = _ok(owner.gql("mutation($i: CreateAIModelVersionInput!){ createAiModelVersion(input:$i){ success data { id } } }",
                                 {"i": {"modelId": model_id, "version": "1.0"}}), "createAiModelVersion")
-        provider = _ok(owner.gql(CREATE, {"i": {"versionId": int(version["id"]), "provider": "CUSTOM", "apiEndpointUrl": PUBLIC}}),
+        provider = _ok(owner.gql(CREATE, {"i": {"versionId": int(version["id"]), "provider": "CUSTOM", "apiAuthType": "NONE", "apiEndpointUrl": PUBLIC}}),
                        "createVersionProvider")
         yield owner, int(version["id"]), int(provider["id"])
     finally:

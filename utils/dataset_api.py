@@ -3,7 +3,7 @@
 # Public GraphQL lookups for the consumer dataset page tests. Aliased fields,
 # so a whole catalogue costs one or two POSTs (the backend allows 1000/hour per IP).
 
-from utils.usecase_api import gql
+from utils.usecase_api import chunked, gql
 
 # The whole catalogue takes 7-9s on a warm dev; right after a deploy, with several
 # workers asking at once, it went past 30s (deploy run 43580283334).
@@ -27,15 +27,16 @@ CATALOGUE_QUERY = """
 
 
 def chart_names(api, dataset_ids):
-    """{dataset id: [chart name]} for the given datasets, in one request."""
-    if not dataset_ids:
-        return {}
-    fields = " ".join(
-        f'c{i}: getChartData(datasetId: "{d}") {{ ... on TypeResourceChart {{ name }} ... on TypeResourceChartImage {{ name }} }}'
-        for i, d in enumerate(dataset_ids)
-    )
-    data = gql(api, "{ " + fields + " }", timeout=HEAVY_TIMEOUT)
-    return {d: [c["name"] for c in data[f"c{i}"]] for i, d in enumerate(dataset_ids)}
+    """{dataset id: [chart name]} for the given datasets, a few requests."""
+    names = {}
+    for ids in chunked(dataset_ids):
+        fields = " ".join(
+            f'c{i}: getChartData(datasetId: "{d}") {{ ... on TypeResourceChart {{ name }} ... on TypeResourceChartImage {{ name }} }}'
+            for i, d in enumerate(ids)
+        )
+        data = gql(api, "{ " + fields + " }", timeout=HEAVY_TIMEOUT)
+        names.update({d: [c["name"] for c in data[f"c{i}"]] for i, d in enumerate(ids)})
+    return names
 
 
 def load_catalogue(api):

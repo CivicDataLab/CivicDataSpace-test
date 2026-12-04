@@ -30,3 +30,6 @@ tests/consumer/functional/test_con_func_302_published_usecase.py::test_detail_sh
 tests/consumer/functional/test_con_func_306_legacy_authors_publication.py::test_con_func_306_publication_authors_are_listed_and_cited[legacy]  # DataSpaceFrontend#577
 tests/provider/functional/test_prv_func_249_profile_picture_remove.py::test_prv_func_249b_remove_on_a_saved_picture_deletes_it[user]  # DataSpaceFrontend#578
 tests/provider/functional/test_prv_func_249_profile_picture_remove.py::test_prv_func_249b_remove_on_a_saved_picture_deletes_it[org]  # DataSpaceFrontend#578
+tests/api/smoke/test_api_065_sdg_search_filter.py::test_unified_search_filters_by_sdg_code  # DataSpaceBackend#371
+tests/api/smoke/test_api_065_sdg_search_filter.py::test_per_type_search_filters_by_sdg_code[collaborative]  # DataSpaceBackend#371
+tests/consumer/smoke/test_con_route_listings.py::test_con_route_listing_matches_the_search_api[collaborative-collaboratives]  # DataSpaceBackend#371 (search keeps ghost collaboratives)
