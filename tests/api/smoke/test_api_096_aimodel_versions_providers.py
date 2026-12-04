@@ -52,7 +52,7 @@ def _version(owner, model_id, label, **fields):
 
 
 def _provider(owner, version_id, primary):
-    return ok(owner.gql(NEW_PROVIDER, {"i": {"versionId": version_id, "provider": "CUSTOM", "isPrimary": primary,
+    return ok(owner.gql(NEW_PROVIDER, {"i": {"versionId": version_id, "provider": "CUSTOM", "apiAuthType": "NONE", "isPrimary": primary,
                                             "apiEndpointUrl": "https://example.org/v1"}}), "createVersionProvider", f"version {version_id}")["id"]
 
 
