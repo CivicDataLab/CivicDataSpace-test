@@ -3,7 +3,7 @@ import logging
 import re
 import pytest
 import requests
-from tests.api.client import _request_with_retries
+from tests.api.client import download_status
 from pages.home_page import HomePage
 
 pytestmark = pytest.mark.readonly
@@ -24,8 +24,8 @@ def _published_use_case_count(card) -> int:
     return int(m.group(1)) if m else 0
 
 def _check_download(url: str, timeout: int = 10) -> int:
-    """Return HTTP status for a HEAD request to *url*."""
-    return _request_with_retries(requests.head, url, timeout=timeout, allow_redirects=True).status_code
+    """Return HTTP status for a GET request to *url*."""
+    return download_status(url)
 # ----------------------------------------
 
 @pytest.mark.smoke
