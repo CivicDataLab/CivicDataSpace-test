@@ -102,3 +102,15 @@ class GraphQLClient:
             f"GraphQL errors in response: {body['errors']}"
         )
         return body.get("data", {})
+
+
+def download_status(url, timeout=10):
+    """Status of a download link, fetched with GET.
+
+    Downloads redirect to presigned S3 URLs, which are signed for GET only: a
+    HEAD on them returns 403 even though a browser download works. The body is
+    never read, the connection is closed straight after the headers.
+    """
+    resp = _request_with_retries(requests.get, url, allow_redirects=True, timeout=timeout, stream=True)
+    resp.close()
+    return resp.status_code
