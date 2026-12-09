@@ -34,3 +34,5 @@ tests/api/smoke/test_api_065_sdg_search_filter.py::test_unified_search_filters_b
 tests/api/smoke/test_api_065_sdg_search_filter.py::test_per_type_search_filters_by_sdg_code[collaborative]  # DataSpaceBackend#371
 tests/consumer/smoke/test_con_route_listings.py::test_con_route_listing_matches_the_search_api[collaborative-collaboratives]  # DataSpaceBackend#371 (search keeps ghost collaboratives)
 tests/api/smoke/test_api_119_major_version_reads_back.py::test_major_versions_read_back_and_agree  # DataSpaceBackend#362 (fix is DataSpaceBackend#370, open)
+tests/api/smoke/test_api_120_publication_search_cache.py::test_deleting_drops_it_from_a_listing_cached_full  # DataSpaceBackend#373 (passes by luck when another save bumps the cache)
+tests/api/smoke/test_api_120_publication_search_cache.py::test_renaming_a_published_one_updates_a_listing_cached_under_the_old_title  # DataSpaceBackend#373 (passes by luck when another save bumps the cache)
