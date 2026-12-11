@@ -31,6 +31,7 @@ EXPECTED_SITEMAP_ENTITIES = [
     "organizations",
     "users",
     "sectors",
+    "publications",
 ]
 
 EXPECTED_STATIC_PATHS = ["", "/datasets", "/usecases", "/events", "/collaboratives", "/publishers", "/sectors", "/about-us"]

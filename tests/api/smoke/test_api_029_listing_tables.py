@@ -93,7 +93,10 @@ def test_use_cases_table_title_filter_narrows_results(anon_graphql_client):
     page = anon_graphql_client.query(
         "{ useCasesTable(includePublic: true, limit: 50) { totalItemsCount data { title } } }"
     )["useCasesTable"]
-    word = "testing"  # matched 1 of 132 live titles as of this PR
+    titles = [r["title"] for r in page["data"] if r["title"]]
+    if page["totalItemsCount"] < 2 or len(set(titles)) < 2:
+        pytest.skip("needs at least two use cases with different titles")
+    word = titles[0].lower()  # a title from the live data, so the test follows the environment
     filtered = anon_graphql_client.query(
         """
         query($word: String!) {
@@ -147,13 +150,17 @@ def test_ai_models_table_filters_on_the_snake_case_field_name(anon_graphql_clien
     `not_a_real_field` case -- proving the allowlist is field-name-exact,
     not alias-tolerant, and that the valid name actually filters."""
     page = anon_graphql_client.query(
-        "{ aiModelsTable(includePublic: true, limit: 50) { totalItemsCount } }"
+        "{ aiModelsTable(includePublic: true, limit: 50) { totalItemsCount data { displayName } } }"
     )["aiModelsTable"]
+    names = [r["displayName"] for r in page["data"] if r["displayName"]]
+    if page["totalItemsCount"] < 2 or len(set(names)) < 2:
+        pytest.skip("needs at least two AI models with different display names")
 
     filtered = anon_graphql_client.query(
-        '{ aiModelsTable(includePublic: true, filters: ['
-        '{field: "display_name", condition: "icontains", value: "New AI Model"}]) '
-        "{ totalItemsCount } }"
+        'query($word: String!) { aiModelsTable(includePublic: true, filters: ['
+        '{field: "display_name", condition: "icontains", value: $word}]) '
+        "{ totalItemsCount } }",
+        {"word": names[0]},
     )["aiModelsTable"]
     assert 0 < filtered["totalItemsCount"] < page["totalItemsCount"], (
         f"display_name filter should narrow {page['totalItemsCount']} rows, "
