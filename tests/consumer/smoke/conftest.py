@@ -11,4 +11,5 @@ from tests.api.conftest import (  # noqa: F401
     auth_token,
     graphql_client,
     keycloak_config,
+    token_source,
 )
