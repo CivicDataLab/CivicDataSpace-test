@@ -2,7 +2,7 @@
 
 A failed test listed in known_failures.txt still fails and is reported, but does not
 fail the run. Any failure that is not listed does. Enabled by KNOWN_FAILURES=on (set in
-run-smoke.yml for every suite except readonly, so prod keeps its strict gate).
+run-smoke.yml for every suite, readonly/prod included).
 """
 import os
 import re
