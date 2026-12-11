@@ -9,7 +9,7 @@ import uuid
 import pytest
 
 from tests.api.conftest import (  # noqa: F401  (re-exported fixtures)
-    anon_graphql_client, api_base_url, auth_token, graphql_client, keycloak_config,
+    anon_graphql_client, api_base_url, auth_token, graphql_client, keycloak_config, token_source,
 )
 from tests.api import publications as pub
 from tests.api.publications import gql
