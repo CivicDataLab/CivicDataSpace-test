@@ -49,18 +49,44 @@ def _request_with_retries(fn, url, **kwargs):
     return resp
 
 
+def _authorize(session, token):
+    """Send `token` on every request. A callable token is asked again per request.
+
+    Django access tokens live 5 minutes, and an xdist API run is longer than that,
+    so a session client holding one fixed token turns anonymous mid-run. A
+    callable (see conftest `_token_source`) hands back a fresh one before expiry.
+    The session header is kept current for code that copies it.
+    """
+    if not token:
+        return
+    if not callable(token):
+        session.headers["Authorization"] = f"Bearer {token}"
+        return
+
+    def auth(request):
+        stale = session.headers.get("Authorization")
+        fresh = f"Bearer {token()}"
+        session.headers["Authorization"] = fresh
+        # A header the caller set on purpose (a forged or other user's token) wins.
+        if request.headers.get("Authorization") in (None, stale):
+            request.headers["Authorization"] = fresh
+        return request
+
+    session.headers["Authorization"] = f"Bearer {token()}"
+    session.auth = auth
+
+
 class APIClient:
     """
     Thin wrapper around requests.Session for REST API calls.
     All requests include the Authorization header when a token is provided.
     """
 
-    def __init__(self, base_url: str, token: str | None = None):
+    def __init__(self, base_url: str, token=None):
         self.base_url = base_url.rstrip("/")
         self.session = requests.Session()
         self.session.headers.update({"Content-Type": "application/json"})
-        if token:
-            self.session.headers["Authorization"] = f"Bearer {token}"
+        _authorize(self.session, token)
 
     def get(self, path: str, **kwargs) -> requests.Response:
         return _request_with_retries(self.session.get, f"{self.base_url}{path}", **kwargs)
@@ -81,12 +107,11 @@ class GraphQLClient:
     Raises AssertionError if the response contains top-level 'errors'.
     """
 
-    def __init__(self, base_url: str, token: str | None = None):
+    def __init__(self, base_url: str, token=None):
         self.endpoint = f"{base_url.rstrip('/')}/api/graphql"
         self.session = requests.Session()
         self.session.headers.update({"Content-Type": "application/json"})
-        if token:
-            self.session.headers["Authorization"] = f"Bearer {token}"
+        _authorize(self.session, token)
 
     def query(self, query: str, variables: dict | None = None) -> dict:
         """
