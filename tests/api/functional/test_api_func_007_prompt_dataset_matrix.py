@@ -40,13 +40,13 @@ def _read(client, dataset_id):
 
 
 @pytest.fixture(scope="module")
-def prompt_dataset(graphql_client, api_base_url, auth_token):
+def prompt_dataset(graphql_client, api_base_url, token_source):
     body = gql(graphql_client, "mutation{ addDataset(createInput:{datasetType: PROMPT}){ data { id } } }")
     dataset_id = body["data"]["addDataset"]["data"]["id"]
     operations = {"query": "mutation($i: CreateFileResourceInput!){ createFileResources(fileResourceInput:$i){ id } }",
                   "variables": {"i": {"dataset": dataset_id, "files": [None]}}}
     resp = _request_with_retries(
-        requests.post, f"{api_base_url.rstrip('/')}/api/graphql", headers={"Authorization": f"Bearer {auth_token}"},
+        requests.post, f"{api_base_url.rstrip('/')}/api/graphql", headers={"Authorization": f"Bearer {token_source()}"},
         data={"operations": json.dumps(operations), "map": json.dumps({"0": ["variables.i.files.0"]})},
         files={"0": ("prompts.csv", PROMPT_CSV)},
     )

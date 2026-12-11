@@ -12,6 +12,8 @@
 #   TEST_EMAIL_1           - Test user email (shared with UI tests)
 #   TEST_PASSWORD_1        - Test user password (shared with UI tests)
 
+import base64
+import json
 import os
 import time
 from typing import Optional
@@ -145,25 +147,35 @@ def keycloak_config():
     return {"url": kc_url, "realm": realm, "client_id": client_id, "client_secret": client_secret}
 
 
+def _token_source(api_base_url, keycloak_config, email, password):
+    """A callable returning a Django access token for this account, logging in
+    again when the held one is within a minute of its 5-minute expiry."""
+    held = {"token": None, "exp": 0}
+
+    def get():
+        if held["exp"] - time.time() < 60:
+            kc_token = _get_keycloak_token(
+                keycloak_config["url"], keycloak_config["realm"], keycloak_config["client_id"],
+                email, password, client_secret=keycloak_config.get("client_secret"),
+            )
+            held["token"] = _exchange_for_django_token(api_base_url, kc_token).json()["access"]
+            payload = held["token"].split(".")[1]
+            held["exp"] = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))["exp"]
+        return held["token"]
+
+    return get
+
+
 @pytest.fixture(scope="session")
-def auth_token(api_base_url, keycloak_config, test_credentials):
-    """
-    Full two-step auth:
-      1. Get a Keycloak access token via ROPC grant.
-      2. Exchange it at /api/auth/keycloak/login/ for a Django JWT.
-    Returns the Django JWT access token string.
-    """
-    email, password = test_credentials
-    kc_token = _get_keycloak_token(
-        keycloak_config["url"],
-        keycloak_config["realm"],
-        keycloak_config["client_id"],
-        email,
-        password,
-        client_secret=keycloak_config.get("client_secret"),
-    )
-    resp = _exchange_for_django_token(api_base_url, kc_token)
-    return resp.json()["access"]
+def token_source(api_base_url, keycloak_config, test_credentials):
+    """This worker's account as a fresh-token callable, for session-long clients."""
+    return _token_source(api_base_url, keycloak_config, *test_credentials)
+
+
+@pytest.fixture
+def auth_token(token_source):
+    """This worker's Django access token, valid for at least a minute."""
+    return token_source()
 
 
 @pytest.fixture(scope="session")
@@ -186,9 +198,9 @@ def refresh_token(api_base_url, keycloak_config, test_credentials):
 
 
 @pytest.fixture(scope="session")
-def api_client(api_base_url, auth_token):
+def api_client(api_base_url, token_source):
     """Authenticated REST APIClient for the full test session."""
-    return APIClient(api_base_url, token=auth_token)
+    return APIClient(api_base_url, token=token_source)
 
 
 @pytest.fixture(scope="session")
@@ -198,9 +210,9 @@ def anon_api_client(api_base_url):
 
 
 @pytest.fixture(scope="session")
-def graphql_client(api_base_url, auth_token):
+def graphql_client(api_base_url, token_source):
     """Authenticated GraphQLClient for the full test session."""
-    return GraphQLClient(api_base_url, token=auth_token)
+    return GraphQLClient(api_base_url, token=token_source)
 
 
 @pytest.fixture(scope="session")
@@ -223,12 +235,8 @@ def graphql_client_for(api_base_url, keycloak_config):
             email, password = os.getenv(f"TEST_EMAIL_{n}"), os.getenv(f"TEST_PASSWORD_{n}")
             if not (email and password):
                 pytest.skip(f"TEST_EMAIL_{n} / TEST_PASSWORD_{n} not set")
-            kc_token = _get_keycloak_token(
-                keycloak_config["url"], keycloak_config["realm"], keycloak_config["client_id"],
-                email, password, client_secret=keycloak_config.get("client_secret"),
-            )
-            token = _exchange_for_django_token(api_base_url, kc_token).json()["access"]
-            clients[n] = GraphQLClient(api_base_url, token=token)
+            clients[n] = GraphQLClient(
+                api_base_url, token=_token_source(api_base_url, keycloak_config, email, password))
         return clients[n]
 
     return get
