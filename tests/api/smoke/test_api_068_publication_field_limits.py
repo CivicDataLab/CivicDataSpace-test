@@ -78,8 +78,13 @@ def test_dates_that_are_not_dates_are_rejected_and_nothing_changes(owner, drafts
 
 @pytest.mark.parametrize("fields, field, message", [
     ({"description": "   "}, "description", "Description is required."),
-    ({"authors": ["  "]}, "authors", "At least one author is required."),
-], ids=["spaces-only-description", "spaces-only-author"])
+    # "spaces-only-author" (authors=["  "]) was dropped by DataSpaceBackend#384: `authors`
+    # is no longer a CreatePublicationInput field at all (GraphQL validation rejects it
+    # before this resolver runs), and a contributor is a linked user id, not free text, so
+    # there's no "spaces-only contributor" to test here. The equivalent "no contributor at
+    # all" refusal is covered by test_prv_func_209_publication_fields.py and
+    # DataSpaceBackend's own tests/schema/test_publication_authors_not_accepted.py.
+], ids=["spaces-only-description"])
 def test_publishing_needs_real_text_not_spaces(owner, drafts, fields, field, message):
     ready = pub.complete_fields(owner)
     ready["license"] = "CC_BY_4_0_ATTRIBUTION"

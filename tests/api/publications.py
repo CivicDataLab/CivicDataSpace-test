@@ -63,8 +63,13 @@ def unique_title(prefix="api test"):
 
 
 def create(client, org=None, **fields):
-    """Create a draft and return its data. List fields default to empty."""
-    fields = {"authors": [], "sectorIds": [], "geographyIds": [], **fields}
+    """Create a draft and return its data. List fields default to empty.
+
+    DataSpaceBackend#384 removed `authors` from CreatePublicationInput: sending
+    it, even `[]`, now fails GraphQL validation before the mutation runs. Do
+    not add it back here — pass contributorIds explicitly if a caller needs one.
+    """
+    fields = {"sectorIds": [], "geographyIds": [], **fields}
     payload = mutate(
         client, "createPublication",
         "mutation($i: CreatePublicationInput!){ createPublication(input:$i){ %s "
@@ -183,14 +188,19 @@ def unpublish(client, publication_id, org=None):
 
 
 def complete_fields(client):
-    """Every field publishing needs, with live resource type / sector / geography ids."""
+    """Every field publishing needs, with live resource type / sector / geography ids.
+
+    Publishing now needs a linked contributor, not a saved name
+    (DataSpaceBackend#384); `me` becomes the contributor.
+    """
     lookups = gql(client, "{ resourceTypes { id } activeSectors(pagination: {limit: 1}) { id } geographies { id } }")["data"]
     if not lookups["resourceTypes"]:
         pytest.skip("no active resource types on this backend, so nothing can be published (DataSpaceBackend#217)")
+    me = gql(client, "{ me { id } }")["data"]["me"]
     return {
         "title": unique_title("publish test"),
         "description": "Publication API test",
-        "authors": ["A. Author"],
+        "contributorIds": [me["id"]],
         "publicationDate": "2024-01-01",
         "resourceTypeId": lookups["resourceTypes"][0]["id"],
         "sectorIds": [lookups["activeSectors"][0]["id"]],
