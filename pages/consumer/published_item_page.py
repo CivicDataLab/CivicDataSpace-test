@@ -118,3 +118,10 @@ class PublishedItemPage(BasePage):
 
     def result_hrefs(self, path) -> set:
         return {a.get_attribute("href") for a in self.driver.find_elements(By.XPATH, L.RESULT_LINK.format(path=path))}
+
+    def first_result_logo(self, path):
+        """(href, alt) of the first result card's publisher logo (not the sector icon), alt None if no such img."""
+        link = self.find((By.XPATH, L.FIRST_RESULT_LINK.format(path=path)))
+        href = link.get_attribute("href")
+        imgs = link.find_elements(By.XPATH, L.NON_SECTOR_LOGO_IMG)
+        return href, (imgs[0].get_attribute("alt") if imgs else None)
