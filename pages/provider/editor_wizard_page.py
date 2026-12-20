@@ -377,6 +377,19 @@ class EditorWizardPage(BasePage):
         """The header's save badge text."""
         return self.wait.until(EC.visibility_of_element_located(W.SAVE_STATUS)).text.strip()
 
+    def header_title(self) -> str:
+        return self.find(W.HEADER_TITLE).get_attribute("title").strip()
+
+    def rename_in_header(self, field_name: str, title: str):
+        """Edit the header's title through its pencil, then leave the field (blur saves it)."""
+        field = (By.XPATH, W.HEADER_TITLE_INPUT.format(name=field_name))
+        self.click_until(W.EDIT_TITLE, EC.visibility_of_element_located(field), message="Edit title never opened the title field")
+        import platform
+        box = self.find(field)
+        box.send_keys(Keys.COMMAND if platform.system() == "Darwin" else Keys.CONTROL, "a")
+        box.send_keys(title, Keys.TAB)
+        return self
+
     def wait_until_synced(self, timeout: int = 30, confirm: bool = True):
         """Wait for a started autosave to finish and the header to read 'All changes saved'.
 
