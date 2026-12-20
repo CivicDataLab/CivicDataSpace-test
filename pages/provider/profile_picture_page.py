@@ -36,6 +36,17 @@ class ProfilePictureFieldPage(UpdateProfilePage):
         el.send_keys(path)
         return self
 
+    def pick_once_loaded(self, path, tries=3, settle=2):
+        """Pick `path` and keep it: the form resets from the saved profile when that loads,
+        which drops a file picked before it. Re-pick until the preview survives `settle`s."""
+        import time
+        for _ in range(tries):
+            self.pick(path)
+            time.sleep(settle)
+            if self.has_preview():
+                return self
+        raise AssertionError(f"{self.field_id}: the picked file's preview kept disappearing")
+
     def has_preview(self):
         return bool(self.driver.find_elements(*self._row('//img[starts-with(@src, "blob:")]')))
 
