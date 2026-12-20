@@ -8,6 +8,10 @@ from selenium.webdriver.common.by import By
 
 
 class EditorWizardLocators:
+    # The header's inline title (provider-flow WizardHeader): pencil, then a field named per entity.
+    EDIT_TITLE = (By.XPATH, "//button[@aria-label='Edit title']")
+    HEADER_TITLE_INPUT = "//input[@name='{name}']"
+    HEADER_TITLE = (By.XPATH, "//*[@title and following-sibling::button[@aria-label='Edit title']]")
     # Field labels carry `for=` (the required * is CSS, not text).
     FIELD_INPUT = "//input[@id=//label[normalize-space()='{label}']/@for]"
     FIELD_CHIPS = FIELD_INPUT + "/preceding-sibling::span//span[@title]"
