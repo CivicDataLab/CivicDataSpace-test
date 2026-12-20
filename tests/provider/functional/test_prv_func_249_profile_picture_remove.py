@@ -1,10 +1,10 @@
 # tests/provider/functional/test_prv_func_249_profile_picture_remove.py
 #
-# Profile page: Remove on a SAVED profile picture / organization logo must delete it
-# (DataSpaceFrontend#578: today it only shows an "isn't available yet" toast; the
-# backend also skips a null image, DataSpaceBackend#361).
+# Profile page: Remove on a SAVED profile picture / organization logo deletes it
+# (DataSpaceFrontend#578, fixed by DataSpaceFrontend#584 + DataSpaceBackend#382;
+# before, Remove only showed an "isn't available yet" toast).
 #
-# The picture belongs to a shared account and nothing can clear a saved one today, so
+# The picture belongs to a shared account, so
 # the Remove tests never upload one: they run only when this account (or test_org_4)
 # already has a saved image, keep its bytes, and put it back through the UI in a
 # finally block (asserting the restore). The control, Remove on a picked but unsaved
@@ -81,7 +81,7 @@ def _restore(driver, url, field_id, read, original_bytes, kind):
         driver.get(url)
         page = ProfilePictureFieldPage(driver, field_id)
         page.is_loaded()
-        page.pick(path)
+        page.pick_once_loaded(path)
         assert page.has_preview(), f"{kind}: restoring the picture, the picked file shows no preview at {url}"
         page.click_save()
     now = read()
