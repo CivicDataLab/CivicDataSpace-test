@@ -54,3 +54,23 @@ def test_health_check_deployed_sha_matches(anon_api_client):
         f"Deployed git_sha {actual_sha!r} does not match expected {expected_sha!r} "
         "-- the live container may be running stale code"
     )
+
+
+@pytest.mark.api
+@pytest.mark.smoke
+def test_health_check_telemetry_not_unhealthy(anon_api_client):
+    """
+    /health/ must not report the telemetry (OpenTelemetry collector) check as
+    unhealthy. Skips, rather than passing silently, when the backend does not
+    report a telemetry check at all.
+    """
+    resp = anon_api_client.get("/health/")
+    assert resp.status_code in (200, 503), (
+        f"Health check returned unexpected status {resp.status_code}: {resp.text}"
+    )
+    telemetry = resp.json().get("services", {}).get("telemetry")
+    if telemetry is None:
+        pytest.skip("/health/ reports no telemetry check on this backend")
+    assert telemetry.get("status") != "unhealthy", (
+        f"Telemetry reported unhealthy: {telemetry.get('message')}"
+    )
