@@ -31,7 +31,7 @@ def test_prv_func_226a_admin_route_lists_the_api_roster(driver, base_url, logged
     assert shown == {e: role for e, (_, role) in expected.items()}, (
         f"{url}: roster shown (left) differs from the API (right) for {writable_org!r}: {shown} != {expected}")
     text = page.main_text()
-    missing = [name for name, _ in expected.values() if name not in text]
+    missing = [name for name, _ in expected.values() if " ".join(name.split()) not in text]  # HTML collapses runs of spaces
     assert not missing, f"{url}: member names {missing} are not shown"
 
 
