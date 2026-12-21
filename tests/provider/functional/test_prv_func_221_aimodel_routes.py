@@ -38,7 +38,7 @@ def _draft(api, cleanup, org):
         body = api.gql(NEW_VERSION, {"i": {"modelId": model_id, "version": label}}, org)
         assert body["data"]["createAiModelVersion"]["success"], f"version {label} not created on model {model_id}: {body}"
         versions[label] = body["data"]["createAiModelVersion"]["data"]["id"]
-    body = api.gql(NEW_PROVIDER, {"i": {"versionId": versions["7.2"], "provider": "CUSTOM", "isPrimary": True,
+    body = api.gql(NEW_PROVIDER, {"i": {"versionId": versions["7.2"], "provider": "CUSTOM", "apiAuthType": "NONE", "isPrimary": True,
                                         "apiEndpointUrl": "https://example.org/v1"}}, org)
     assert body["data"]["createVersionProvider"]["success"], f"provider not created on model {model_id}: {body}"
     saved = api.gql(READ, {"m": model_id}, org)["data"]["getAiModel"]
