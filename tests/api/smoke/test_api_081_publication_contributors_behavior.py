@@ -1,9 +1,9 @@
 # tests/api/smoke/test_api_081_publication_contributors_behavior.py
 #
 # DataSpaceBackend#333: createPublication/updatePublication's contributorIds
-# saves real users as contributors, clears the old authors names on that
-# publication, de-duplicates a repeated id, and refuses (nothing saved) when
-# an id is not a real user.
+# saves real users as contributors, de-duplicates a repeated id, and refuses
+# (nothing saved) when an id is not a real user. The old `authors` names were
+# removed in DataSpaceBackend#384.
 
 import uuid
 
@@ -46,19 +46,18 @@ def drafts(owner):
 def _contributors(owner, publication_id):
     body = gql(
         owner,
-        "query($id: UUID!){ getPublication(publicationId:$id){ authors contributors { id fullName } } }",
+        "query($id: UUID!){ getPublication(publicationId:$id){ contributors { id fullName } } }",
         {"id": publication_id},
     )
     return body["data"]["getPublication"]
 
 
-def test_contributor_ids_save_a_user_and_clear_old_author_names(owner, drafts, other_user_id):
-    data = drafts(title=pub.unique_title(), authors=["Some Old Name"])
+def test_contributor_ids_save_a_user(owner, drafts, other_user_id):
+    data = drafts(title=pub.unique_title())
     payload = pub.update(owner, data["id"], contributorIds=[other_user_id])
     assert payload["success"], f"contributorIds was refused: {payload['errors']}"
 
     saved = _contributors(owner, data["id"])
-    assert saved["authors"] == [], f"old author names were not cleared: {saved['authors']}"
     assert [c["id"] for c in saved["contributors"]] == [other_user_id], saved["contributors"]
 
 
