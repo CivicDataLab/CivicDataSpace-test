@@ -26,6 +26,15 @@ def _covers(entry, nid):
     return nid == entry or (nid.startswith(entry) and nid[len(entry)] in "[:")
 
 
+def pytest_collection_modifyitems(config, items):
+    """No reruns for listed tests: they are expected to fail, and a rerun of a
+    timeout costs the whole wait again (pytest-rerunfailures honours this marker)."""
+    known = _entries()
+    for item in items:
+        if any(_covers(e, item.nodeid) for e in known):
+            item.add_marker(pytest.mark.flaky(reruns=0))
+
+
 @pytest.hookimpl(trylast=True)
 def pytest_sessionfinish(session, exitstatus):
     if os.getenv("KNOWN_FAILURES") != "on" or hasattr(session.config, "workerinput") or exitstatus != 1:
