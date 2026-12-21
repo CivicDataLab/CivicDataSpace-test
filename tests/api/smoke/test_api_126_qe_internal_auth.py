@@ -1,4 +1,4 @@
-# tests/api/smoke/test_api_121_qe_internal_auth.py
+# tests/api/smoke/test_api_126_qe_internal_auth.py
 #
 # Pending: covers open CivicDataLab/DataSpaceBackend#337 (head
 # `c663b98` ... `31996d1`, see PR body for the full head SHA): the query-engine
