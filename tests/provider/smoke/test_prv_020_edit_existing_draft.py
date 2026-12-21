@@ -19,6 +19,8 @@ from pages.provider.create_dataset_page import CreateDatasetPage
 from pages.provider.create_usecase_page import CreateUsecasePage
 from pages.provider.editor_wizard_page import EditorWizardPage
 
+pytestmark = pytest.mark.spread  # independent tests: may run on any worker
+
 SECTIONS = {
     "dataset": "Datasets",
     "usecase": "Use Cases",

@@ -16,7 +16,7 @@ from pages.provider.create_publication_page import CreatePublicationPage
 from tests.api import publications as P
 from utils.provider_api import ProviderAPI
 
-pytestmark = pytest.mark.functional
+pytestmark = [pytest.mark.functional, pytest.mark.spread]  # independent tests: may run on any worker
 
 LICENSE = "CC_BY_4_0_ATTRIBUTION"
 YOUTUBE_ID = "dQw4w9WgXcQ"
