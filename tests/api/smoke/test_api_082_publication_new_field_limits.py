@@ -7,7 +7,7 @@
 #   - externalSourceLink: only http/https (ftp refused), and capped at 200 chars
 #   - description capped at 1000 chars
 #   - publicationDate cannot be in the future
-#   - contributorIds / authors capped at 50 entries
+#   - contributorIds capped at 50 entries (authors was removed in DataSpaceBackend#384)
 
 import datetime
 
@@ -99,11 +99,3 @@ def test_more_than_50_contributor_ids_is_refused(owner, drafts):
     assert pub.errors_of(payload).get("contributors") == [
         f"A publication can have at most {CONTRIBUTOR_LIMIT} contributors."
     ], payload["errors"]
-
-
-def test_more_than_50_author_names_is_refused(owner, drafts):
-    data = drafts(title=pub.unique_title())
-    too_many = [f"Author {i}" for i in range(CONTRIBUTOR_LIMIT + 1)]
-    payload = pub.update(owner, data["id"], authors=too_many)
-    assert not payload["success"], "more than 50 author names was accepted"
-    assert any(str(CONTRIBUTOR_LIMIT) in m for ms in pub.errors_of(payload).values() for m in ms), payload["errors"]

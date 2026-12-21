@@ -108,14 +108,10 @@ def _reset_a11y_findings(request):
 # (an unexpected pass): delete its entry then. A new failure not listed here fails.
 
 FRONTEND = "DataSpaceFrontend"
-# Listing filters are h3 straight under the page h1 (datasets: 'Dataset_type', usecases:
-# 'Sectors'), on prod and dev. Hidden until goto() waited for the results. Not filed yet.
-LISTING_HEADINGS = f"{FRONTEND}#571: listing filter headings skip h2 (h1 -> h3)"
 KNOWN_FAILURES = {
     ("test_skip_to_content_mechanism_exists", p): f"{FRONTEND}#555: no skip-to-content link"
     for p in ("home", "datasets", "about-us")
 }
-KNOWN_FAILURES.update({("test_heading_hierarchy_is_sane", p): LISTING_HEADINGS for p in ("datasets", "usecases")})
 KNOWN_FAILURES.update({
     (test, p): f"{FRONTEND}#556: text below the 4.5:1 contrast minimum"
     for test in ("test_public_page_has_no_critical_axe_violations", "test_text_meets_contrast_minimum")

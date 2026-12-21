@@ -37,15 +37,26 @@ class MembersPage(BasePage):
         except StaleElementReferenceException:  # the table re-rendered while reading
             return self.rows()
 
-    def wait_for_rows(self, count: int) -> list[dict]:
-        """Wait until `count` members are listed with their actions rendered."""
+    def wait_for_rows(self, count: int, with_actions: bool = True) -> list[dict]:
+        """Wait until `count` members are listed, with their actions rendered unless `with_actions` is False."""
         def check(d):
             rows = self.rows()
-            return rows if len(rows) == count and all(r["actions"] for r in rows) else False
+            return rows if len(rows) == count and (not with_actions or all(r["actions"] for r in rows)) else False
 
         return self.wait_with_timeout(30).until(
             check, message=f"The members table never listed {count} members: {self.rows()}"
         )
+
+    def has_sidebar_link(self, timeout: int = 0) -> bool:
+        """Whether the organization dashboard's sidebar (with its 'Admin & Members' link) is shown."""
+        try:
+            self.wait_with_timeout(timeout).until(EC.presence_of_element_located(L.SIDEBAR_LINK))
+            return True
+        except TimeoutException:
+            return False
+
+    def has_add_button(self) -> bool:
+        return bool(self.driver.find_elements(*L.ADD_BUTTON))
 
     # ─── Add, edit and remove ───────────────────────────────────────────────────
 

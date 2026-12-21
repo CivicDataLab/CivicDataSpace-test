@@ -90,18 +90,7 @@ def test_images_have_text_alternatives(driver, goto, page_id, path):
     assert not problems, f"{page_id} ({path}): {'; '.join(problems)} — {data['missing'][:5]}"
 
 
-# DataSpaceFrontend#551 is fixed on the sectors, publishers and about-us pages;
-# the cards on these still use alt "Logo".
-STILL_PLACEHOLDER_ALT = {"home", "datasets", "usecases", "collaboratives"}
-ALT_PAGES = [
-    pytest.param(page_id, path, id=page_id, marks=pytest.mark.xfail(
-        reason="DataSpaceFrontend#551: card icons and logos use alt 'Logo'", strict=True, raises=AssertionError,
-    )) if page_id in STILL_PLACEHOLDER_ALT else pytest.param(page_id, path, id=page_id)
-    for page_id, path in PUBLIC_PAGES
-]
-
-
-@pytest.mark.parametrize("page_id,path", ALT_PAGES)
+@pytest.mark.parametrize("page_id,path", PUBLIC_PAGES, ids=PAGE_IDS)
 def test_image_alt_is_not_a_placeholder(driver, goto, page_id, path):
     """WCAG 1.1.1: an alt of 'Logo' or 'image' says nothing about which sector or
     publisher the image shows. Images inside a link or button with its own

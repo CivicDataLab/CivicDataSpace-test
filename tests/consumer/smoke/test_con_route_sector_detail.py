@@ -33,9 +33,10 @@ def sectors():
     return sectors
 
 
-def _first_page(sector_name):
+def _first_page(sector_name, order="asc"):
     resp = requests.get(f"{API_BASE_URL}/api/search/dataset/",
-                        params={"sectors": sector_name, "size": PAGE_SIZE, "page": 1, "sort": "recent"}, timeout=20)
+                        params={"sectors": sector_name, "size": PAGE_SIZE, "page": 1, "sort": "recent", "order": order},
+                        timeout=20)
     resp.raise_for_status()
     return resp.json()
 
@@ -57,5 +58,10 @@ def test_con_route_sector_page_shows_its_datasets(driver, sectors):
         f"{url} does not show sector {sector['slug']}'s description {description[:80]!r}"
     )
     shown = page.dataset_slugs()
-    want = [r.get("url_slug") or r["id"] for r in api["results"]]
-    assert shown == want, f"{url} lists datasets {shown}, the search API's first page for {sector['name']!r} is {want}"
+    # Dev's page lists newest first; prod's (older) page takes the API's default,
+    # oldest first. Either way it must be the API's first page, in that order.
+    want = {o: [r.get("url_slug") or r["id"] for r in _first_page(sector["name"], o)["results"]] for o in ("desc", "asc")}
+    assert shown in want.values(), (
+        f"{url} lists datasets {shown}, the search API's first page for {sector['name']!r} is "
+        f"{want['desc']} newest first or {want['asc']} oldest first"
+    )

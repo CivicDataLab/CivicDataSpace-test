@@ -26,6 +26,9 @@ class CreateAiModelPage(EditorWizardPage):
         """Add a version with a Custom API access method per (name, model id, endpoint url), and save it."""
         self.click_until(L.ADD_VERSION_BTN, EC.visibility_of_element_located(L.VERSION_SHEET),
                          message="Add Version never opened its sheet")
+        # The sheet opens with an empty name since DataSpaceFrontend#587 (it used to suggest
+        # one), and Add Access Method refuses until it has one.
+        self.enter_version_name(name)
         for access_name, model_id, endpoint_url in methods:
             self.click_until(L.ADD_ACCESS_METHOD_BTN, EC.visibility_of_element_located(L.ACCESS_NAME_INPUT),
                              message="Add Access Method never showed its form")
