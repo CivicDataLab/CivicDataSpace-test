@@ -1,4 +1,4 @@
-# tests/api/smoke/test_api_122_asset_upload_api.py
+# tests/api/smoke/test_api_129_asset_upload_api.py
 #
 # DataSpaceBackend#386 added a new upload path for images embedded by URL
 # (dataset/AI model/collaborative/use case rich text, use case image blocks):
@@ -29,7 +29,7 @@ SCHEMA_QUERY = """
 """
 
 
-def test_api_122_asset_upload_mutations_and_enum_in_schema(anon_graphql_client):
+def test_api_129_asset_upload_mutations_and_enum_in_schema(anon_graphql_client):
     data = anon_graphql_client.query(SCHEMA_QUERY)
     enum_values = {v["name"] for v in (data["assetUsage"] or {}).get("enumValues", [])}
     assert enum_values == EXPECTED_ASSET_USAGE, f"AssetUsage enum values {enum_values} != {EXPECTED_ASSET_USAGE}"
@@ -40,7 +40,7 @@ def test_api_122_asset_upload_mutations_and_enum_in_schema(anon_graphql_client):
 
 
 @pytest.mark.parametrize("case", ["request", "confirm", "delete"])
-def test_api_122_anonymous_caller_is_refused(anon_graphql_client, case):
+def test_api_129_anonymous_caller_is_refused(anon_graphql_client, case):
     if case == "request":
         query = "mutation($c: String!, $u: AssetUsage!){ requestAssetUpload(contentType: $c, usedIn: $u){ success errors { nonFieldErrors } } }"
         variables = {"c": "image/png", "u": "DATASETS"}
