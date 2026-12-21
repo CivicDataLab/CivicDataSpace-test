@@ -10,6 +10,8 @@ import pytest
 from pages.home_page import HomePage
 from locators.provider.ai_models_locators import AiModelsLocators as L
 
+pytestmark = pytest.mark.spread  # independent tests: may run on any worker
+
 LIFECYCLE_STAGES = ["Development", "Testing", "Beta Testing", "Staging", "Production", "Deprecated", "Retired"]
 
 # Provider Type -> the named fields its access method form shows.

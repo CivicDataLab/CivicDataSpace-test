@@ -18,6 +18,8 @@ from pages.provider.create_usecase_page import CreateUsecasePage
 from pages.provider.editor_wizard_page import EditorWizardPage
 from pages.provider.wizard_validation_page import WizardValidationPage
 
+pytestmark = pytest.mark.spread  # independent tests: may run on any worker
+
 SECTIONS = {"dataset": "Datasets", "usecase": "Use Cases", "collaborative": "Collaboratives", "aimodel": "AI Models"}
 
 # (kind, step) -> the messages the step shows when it is empty

@@ -15,6 +15,8 @@ import uuid
 
 import pytest
 
+pytestmark = pytest.mark.spread  # independent tests: may run on any worker
+
 PAGE_SIZE = 10
 
 # kind -> the sidebar section, the noun in the confirm dialog, and the API status
