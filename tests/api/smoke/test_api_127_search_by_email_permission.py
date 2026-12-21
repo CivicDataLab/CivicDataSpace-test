@@ -1,4 +1,4 @@
-# tests/api/smoke/test_api_121_search_by_email_permission.py
+# tests/api/smoke/test_api_127_search_by_email_permission.py
 #
 # GET /api/users/search-by-email/ answers only a caller who can change at least
 # one organisation (admin or editor) — DataSpaceBackend#381. Before, any signed-in
@@ -11,10 +11,10 @@
 #   - "privileged": has an org where roleName is admin or editor.
 #   - "unprivileged": signed in, but no such org.
 #
-# test_api_121b ran green against dev with the account(s) available to this
+# test_api_127b ran green against dev with the account(s) available to this
 # routine, and red when the assertion was flipped to 403 (account 1 got 200).
 #
-# test_api_121a is UNVERIFIED: no account configured in this run lacks an
+# test_api_127a is UNVERIFIED: no account configured in this run lacks an
 # admin/editor role on every organisation, so the negative (403) case never
 # executed — it only SKIPPED. A human must confirm it with an account that
 # holds no privileged role anywhere, or add one to the test credentials.
@@ -55,7 +55,7 @@ def _find_account(graphql_client_for, privileged):
     pytest.skip(f"no configured test account is {kind} on this environment")
 
 
-def test_api_121a_unprivileged_signed_in_caller_refused(graphql_client_for, api_base_url):
+def test_api_127a_unprivileged_signed_in_caller_refused(graphql_client_for, api_base_url):
     n = _find_account(graphql_client_for, privileged=False)
     client = rest_for(graphql_client_for, api_base_url, n)
     resp = client.get(f"/api/users/search-by-email/?email=nobody-{uuid.uuid4()}@example.invalid")
@@ -65,7 +65,7 @@ def test_api_121a_unprivileged_signed_in_caller_refused(graphql_client_for, api_
     assert "error" in resp.json(), f"account {n}: 403 body missing 'error' key: {resp.json()}"
 
 
-def test_api_121b_privileged_signed_in_caller_still_allowed(graphql_client_for, api_base_url):
+def test_api_127b_privileged_signed_in_caller_still_allowed(graphql_client_for, api_base_url):
     n = _find_account(graphql_client_for, privileged=True)
     client = rest_for(graphql_client_for, api_base_url, n)
     resp = client.get(f"/api/users/search-by-email/?email=nobody-{uuid.uuid4()}@example.invalid")
