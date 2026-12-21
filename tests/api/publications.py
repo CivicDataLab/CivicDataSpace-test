@@ -26,7 +26,7 @@ def gql(client, query, variables=None, org=None):
     `org` sends the `organization` header for this request only, so the shared
     session client is left untouched.
     """
-    headers = {"organization": org} if org else {}
+    headers = {"organization": _org_slug_for_header(client, org)} if org else {}
     post = lambda: client.session.post(
         client.endpoint, json={"query": query, "variables": variables or {}}, headers=headers, timeout=60,
     )
@@ -49,6 +49,19 @@ def gql(client, query, variables=None, org=None):
         resp = post()
     resp.raise_for_status()
     return resp.json()
+
+
+_SLUGS = {}  # (endpoint, name or slug) -> slug
+
+
+def _org_slug_for_header(client, org):
+    """The `organization` header takes a slug. Callers often hold the display
+    name (`writable_org`), and dev answers a name with a 500 (ValueError)."""
+    key = (client.endpoint, org)
+    if key not in _SLUGS:
+        orgs = (gql(client, "{ organizations { name slug } }").get("data") or {}).get("organizations") or []
+        _SLUGS[key] = next((o["slug"] for o in orgs if org in (o["name"], o["slug"])), org)
+    return _SLUGS[key]
 
 
 def mutate(client, name, query, variables=None, org=None):
