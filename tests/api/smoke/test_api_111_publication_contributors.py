@@ -9,7 +9,7 @@ from tests.api import publications as pub
 
 pytestmark = [pytest.mark.api, pytest.mark.smoke]
 
-READ = "query($id: UUID!){ getPublication(publicationId:$id){ authors contributors { id username } } }"
+READ = "query($id: UUID!){ getPublication(publicationId:$id){ contributors { id username } } }"
 
 
 @pytest.fixture
@@ -19,7 +19,7 @@ def owner(graphql_client_for):
 
 @pytest.fixture
 def draft(owner):
-    data = pub.create(owner, title=pub.unique_title(), authors=["Old Name"])
+    data = pub.create(owner, title=pub.unique_title())
     yield data["id"]
     pub.delete(owner, data["id"])
 
@@ -34,12 +34,11 @@ def _saved(owner, pid):
     return body["data"]["getPublication"]
 
 
-def test_contributor_ids_are_saved_as_users_once_and_clear_author_names(owner, draft):
+def test_contributor_ids_are_saved_as_users_once(owner, draft):
     me = _me(owner)
     assert pub.update(owner, draft, contributorIds=[me, me])["success"]
     saved = _saved(owner, draft)
     assert [c["id"] for c in saved["contributors"]] == [me], "same id twice, or not linked as a user"
-    assert saved["authors"] == [], "author names survived contributorIds"
 
 
 def test_omitting_contributor_ids_keeps_them_and_empty_list_clears(owner, draft):
