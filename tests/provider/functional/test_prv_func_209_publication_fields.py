@@ -69,7 +69,7 @@ BLOCKERS = {
     "none": ({}, None),
     "name": ({"title": ""}, "Enter a resource name."),
     "description": ({"description": ""}, "Enter a description."),
-    "contributor": ({"authors": [], "contributorIds": []}, "Add at least one contributor."),
+    "contributor": ({"contributorIds": []}, "Add at least one contributor."),
     "date": ({"publicationDate": None}, "Enter a date."),
     "resource type": ({"resourceTypeId": None}, "Select a resource type."),
     "sector": ({"sectorIds": []}, "Select at least one sector."),
