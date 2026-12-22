@@ -6,10 +6,9 @@
 # remove them. "Any signed-in user can request an upload" (PR body), so an
 # anonymous caller must be refused at every step, not just the first.
 #
-# No test credentials in this environment: this file only exercises the
-# anonymous/unauthenticated contract (schema shape + permission refusal),
-# which needs no login. The authenticated upload/confirm/delete round trip
-# through a real S3 presigned POST is not covered here — see the PR body.
+# This file only exercises the anonymous contract (schema shape + permission
+# refusal), which needs no login, so it may run on prod. The signed-in round trip
+# through S3 is test_api_130.
 
 import pytest
 
