@@ -33,6 +33,26 @@ scopes = pytest.mark.parametrize("scope", ["individual", "org"])
 kinds = pytest.mark.parametrize("kind", list(LISTINGS))
 
 
+@pytest.fixture
+def open_listing(driver, base_url, logged_in_provider, provider_api, request):
+    """Overrides the shared `open_listing`: same result, but goes straight to the
+    dashboard by URL instead of clicking through the home cards and the org list.
+    The section itself is still opened from the sidebar.
+    """
+    from pages.provider.listing_table_page import ListingTablePage
+
+    def _open(scope, section):
+        if scope == "org":
+            owner = f"organization/{provider_api.org_slug(request.getfixturevalue('writable_org'))}"
+        else:
+            me = provider_api.gql("{ me { id firstName } }")["data"]["me"]
+            owner = f"self/{me['firstName']}_{me['id']}"
+        driver.get(f"{base_url.rstrip('/')}/dashboard/{owner}/dataset")
+        return ListingTablePage(driver).open_section(section)
+
+    return _open
+
+
 def _owner(scope, request):
     """The org name a listing belongs to, or None for the individual's own records."""
     return request.getfixturevalue("writable_org") if scope == "org" else None
