@@ -112,7 +112,9 @@ def _edit_aimodel(driver, sector, stem):
 
     def check():
         reloaded = page.reload()
-        assert reloaded.get_model_name_value() == f"{stem} renamed"
+        reloaded.wait_with_timeout(20).until(  # the form fills in after the page loads
+            lambda d: reloaded.get_model_name_value() == f"{stem} renamed",
+            message=f"The name field read {reloaded.get_model_name_value()!r} after the reload, not the saved name")
         assert f"Edited description {stem}" in reloaded.get_description_text()
         assert sector in reloaded.get_selected_sectors()
         assert reloaded.get_intended_use_value() == f"Edited intended use {stem}"
