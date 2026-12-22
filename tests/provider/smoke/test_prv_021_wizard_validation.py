@@ -8,19 +8,23 @@
 # found the behaviour wrong, the test states the CORRECT behaviour, so it fails
 # until the product is fixed.
 # The draft comes from the API ('zz-auto-' name) and the `cleanup` fixture
-# deletes it.
+# deletes it. The browser opens the step by URL; earlier steps not under test
+# are filled through the API.
 
 import uuid
 
 import pytest
 
-from pages.provider.create_usecase_page import CreateUsecasePage
-from pages.provider.editor_wizard_page import EditorWizardPage
+from pages.provider.route_i_page import RouteIPage
 from pages.provider.wizard_validation_page import WizardValidationPage
+from tests.api.publish_ready import connect_dataset
 
 pytestmark = pytest.mark.spread  # independent tests: may run on any worker
 
-SECTIONS = {"dataset": "Datasets", "usecase": "Use Cases", "collaborative": "Collaboratives", "aimodel": "AI Models"}
+EDIT_PATH = {"dataset": "dataset/{id}/edit/{step}", "usecase": "usecases/edit/{id}/{step}",
+             "collaborative": "collaboratives/edit/{id}/{step}", "aimodel": "aimodels/edit/{id}/{step}"}
+USECASE_SECTOR = """mutation($i: UpdateUseCaseMetadataInput!){ addUpdateUsecaseMetadata(updateMetadataInput:$i){
+  ... on TypeUseCase { id } } }"""
 
 # (kind, step) -> the messages the step shows when it is empty
 MESSAGES = {
@@ -33,21 +37,25 @@ MESSAGES = {
     ("aimodel", "details"): ["Add a description of the model.", "Select at least one sector."],
 }
 
-def _open_step(kind, step, driver, open_listing, provider_api, cleanup):
-    """Create a draft, open it from the listing and go to `step`."""
-    stem = f"zz-auto-vd-{uuid.uuid4().hex[:8]}"
-    cleanup.track(kind, provider_api.create_draft(kind, stem), None)
-    table = open_listing("individual", SECTIONS[kind])
-    table.search(stem)
-    table.wait_for_rows(lambda rows: [r["title"] for r in rows] == [stem], f"The draft {stem!r} is not listed")
-    table.row_action(stem, "Edit")
-    EditorWizardPage(driver).wait_for_editor().open_step(step)
-    return WizardValidationPage(driver)
+def _new_draft(kind, provider_api, cleanup):
+    record_id = provider_api.create_draft(kind, f"zz-auto-vd-{uuid.uuid4().hex[:8]}")
+    cleanup.track(kind, record_id, None)
+    return record_id
+
+
+def _open_step(kind, step, record_id, driver, base_url, provider_dashboard):
+    """Open draft `record_id` of the signed-in user at `step` by URL."""
+    base = RouteIPage(driver).dashboard_base(base_url, "individual", None)
+    driver.get(f"{base}/{EDIT_PATH[kind].format(id=record_id, step=step)}")
+    page = WizardValidationPage(driver)
+    page.wait_for_editor().wait_until_synced()
+    assert driver.current_url.split("?")[0].endswith(f"/{step}"), f"{kind} draft did not open on {step}: {driver.current_url}"
+    return page
 
 
 @pytest.mark.functional
 @pytest.mark.parametrize("kind,step", list(MESSAGES), ids=lambda v: v)
-def test_prv_021_failed_continue_says_what_is_missing(kind, step, driver, open_listing, provider_api, cleanup):
+def test_prv_021_failed_continue_says_what_is_missing(kind, step, driver, base_url, provider_dashboard, provider_api, cleanup):
     """
     Test Case ID: test_prv_021_failed_continue_says_what_is_missing
     Continue on an empty step stays put and lists every missing required field.
@@ -56,7 +64,7 @@ def test_prv_021_failed_continue_says_what_is_missing(kind, step, driver, open_l
       2. Press Continue with nothing filled in
       3. The editor stays on the step and shows each required-field message
     """
-    page = _open_step(kind, step, driver, open_listing, provider_api, cleanup)
+    page = _open_step(kind, step, _new_draft(kind, provider_api, cleanup), driver, base_url, provider_dashboard)
     messages = MESSAGES[(kind, step)]
     page.press_continue(messages[0])
     missing = page.missing_messages(messages)
@@ -74,7 +82,7 @@ IN_VIEW_CASES = [
 
 @pytest.mark.functional
 @pytest.mark.parametrize("kind,step", IN_VIEW_CASES)
-def test_prv_021_failed_continue_shows_an_error_in_view(kind, step, driver, open_listing, provider_api, cleanup, sector_name):
+def test_prv_021_failed_continue_shows_an_error_in_view(kind, step, driver, base_url, provider_dashboard, provider_api, cleanup):
     """
     Test Case ID: test_prv_021_failed_continue_shows_an_error_in_view
     After a failed Continue at least one error is visible without scrolling.
@@ -82,19 +90,21 @@ def test_prv_021_failed_continue_shows_an_error_in_view(kind, step, driver, open
     the only message there is.
     Steps:
       1. Create a draft, open it and go to the step (for connect-sdg, give it
-         a sector and a dataset first)
+         a sector and a dataset through the API first)
       2. Press Continue
       3. One of the messages sits inside the visible part of the window
     """
+    record_id = _new_draft(kind, provider_api, cleanup)
     if step == "connect-sdg":
-        page = _open_step(kind, "connect", driver, open_listing, provider_api, cleanup)
-        usecase = CreateUsecasePage(driver)
-        usecase.select_sectors([sector_name]).wait_until_synced()
-        usecase.connect_first_dataset()
-        usecase.wait_until_synced()
+        sector = provider_api.gql("{ sectors { id } }")["data"]["sectors"][0]["id"]
+        body = provider_api.gql(USECASE_SECTOR, {"i": {"id": record_id, "metadata": [], "tags": None,
+                                                    "sectors": [sector], "sdgs": [], "geographies": []}})
+        assert not body.get("errors"), f"giving use case {record_id} a sector failed: {body['errors']}"
+        connect_dataset(provider_api.client, "UseCase", record_id)
+        page = _open_step(kind, "connect", record_id, driver, base_url, provider_dashboard)
         messages = ["Select at least one SDG goal"]
     else:
-        page = _open_step(kind, step, driver, open_listing, provider_api, cleanup)
+        page = _open_step(kind, step, _new_draft(kind, provider_api, cleanup), driver, base_url, provider_dashboard)
         messages = MESSAGES[(kind, step)]
     page.press_continue(messages[0])
     assert page.any_in_view(messages), (
@@ -111,7 +121,7 @@ ASSOCIATION_CASES = [
 
 @pytest.mark.functional
 @pytest.mark.parametrize("kind,step", ASSOCIATION_CASES)
-def test_prv_021_field_errors_are_linked_to_their_controls(kind, step, driver, open_listing, provider_api, cleanup):
+def test_prv_021_field_errors_are_linked_to_their_controls(kind, step, driver, base_url, provider_dashboard, provider_api, cleanup):
     """
     Test Case ID: test_prv_021_field_errors_are_linked_to_their_controls
     Each field error belongs to a control marked aria-invalid whose
@@ -121,7 +131,7 @@ def test_prv_021_field_errors_are_linked_to_their_controls(kind, step, driver, o
       2. Press Continue with nothing filled in
       3. No visible field error is left without a control pointing at it
     """
-    page = _open_step(kind, step, driver, open_listing, provider_api, cleanup)
+    page = _open_step(kind, step, _new_draft(kind, provider_api, cleanup), driver, base_url, provider_dashboard)
     page.press_continue(MESSAGES[(kind, step)][0])
     orphans = page.unassociated_errors()
     assert not orphans, f"{kind}/{step}: errors with no aria-invalid control pointing at them: {orphans}"
