@@ -46,7 +46,7 @@ def test_prv_func_236_remove_a_version_and_an_access_method(driver, base_url, lo
     v1 = _ok(provider_api.gql(NEW_VERSION, {"i": {"modelId": model, "version": "1.0"}}, org), "createAiModelVersion")
     _ok(provider_api.gql(NEW_VERSION, {"i": {"modelId": model, "version": "2.0"}}, org), "createAiModelVersion")
     for primary in (True, False):
-        _ok(provider_api.gql(NEW_PROVIDER, {"i": {"versionId": v1, "provider": "CUSTOM", "isPrimary": primary,
+        _ok(provider_api.gql(NEW_PROVIDER, {"i": {"versionId": v1, "provider": "CUSTOM", "apiAuthType": "NONE", "isPrimary": primary,
                                                   "apiEndpointUrl": "https://example.org/v1"}}, org), "createVersionProvider")
     start = _versions(provider_api, model)
     assert set(start) == {"1.0", "2.0"} and len(start["1.0"][1]) == 2, f"model {model} did not start with two versions and two providers: {start}"

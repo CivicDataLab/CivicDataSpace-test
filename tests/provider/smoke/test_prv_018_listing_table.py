@@ -15,6 +15,8 @@ import uuid
 
 import pytest
 
+pytestmark = pytest.mark.spread  # independent tests: may run on any worker
+
 PAGE_SIZE = 10
 
 # kind -> the sidebar section, the noun in the confirm dialog, and the API status
@@ -29,6 +31,26 @@ LISTINGS = {
 
 scopes = pytest.mark.parametrize("scope", ["individual", "org"])
 kinds = pytest.mark.parametrize("kind", list(LISTINGS))
+
+
+@pytest.fixture
+def open_listing(driver, base_url, logged_in_provider, provider_api, request):
+    """Overrides the shared `open_listing`: same result, but goes straight to the
+    dashboard by URL instead of clicking through the home cards and the org list.
+    The section itself is still opened from the sidebar.
+    """
+    from pages.provider.listing_table_page import ListingTablePage
+
+    def _open(scope, section):
+        if scope == "org":
+            owner = f"organization/{provider_api.org_slug(request.getfixturevalue('writable_org'))}"
+        else:
+            me = provider_api.gql("{ me { id firstName } }")["data"]["me"]
+            owner = f"self/{me['firstName']}_{me['id']}"
+        driver.get(f"{base_url.rstrip('/')}/dashboard/{owner}/dataset")
+        return ListingTablePage(driver).open_section(section)
+
+    return _open
 
 
 def _owner(scope, request):

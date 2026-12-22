@@ -2,7 +2,7 @@
 #
 # Dataset wizard (Data Files / Prompt Files -> Metadata -> Review & Publish):
 # step gating, inline messages, field limits and what survives a reload.
-# One data draft and one prompt draft are shared by the module (qa_drafts).
+# Each worker shares one data draft and one prompt draft (qa_drafts), made through the API.
 
 import os
 import shutil
@@ -12,7 +12,7 @@ import pytest
 
 from pages.provider.create_dataset_page import CreateDatasetPage
 
-pytestmark = pytest.mark.functional
+pytestmark = [pytest.mark.functional, pytest.mark.spread]  # each worker opens its own drafts
 
 QA_TAG = "[qa-matrix]"
 SAMPLE_LICENSES = [
@@ -35,9 +35,12 @@ def _unique_copy(src, tmp_path, stem):
 def _open(drafts, key, my_dash, driver) -> CreateDatasetPage:
     """Open the shared `key` draft ('data' or 'prompt'), creating it on first use."""
     if key not in drafts:
-        page = my_dash.click_add_new_prompt_dataset() if key == "prompt" else my_dash.click_add_new_dataset()
-        drafts[key] = driver.current_url
-        return page
+        url = drafts.create(key, driver)
+        if not url:
+            page = my_dash.click_add_new_prompt_dataset() if key == "prompt" else my_dash.click_add_new_dataset()
+            drafts[key] = driver.current_url
+            return page
+        drafts[key] = url.rsplit("/", 1)[0] + "/resources"
     driver.get(drafts[key])
     return CreateDatasetPage(driver).open_step_url(drafts[key].rsplit("/", 1)[1])
 

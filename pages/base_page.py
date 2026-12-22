@@ -730,9 +730,8 @@ class BasePage:
         Blurs the currently focused element via JavaScript to fire its onBlur
         handler (body.click() does not reliably blur inputs in Chrome), then
         waits for the 'Saving...' indicator to appear and resolve.
-        Falls back to a generous sleep if the indicator is too fast to catch.
+        Either way it returns once the save tracker sees no request in flight.
         """
-        import time as _time
         from selenium.webdriver.common.by import By
 
         if trigger_blur:
@@ -756,11 +755,10 @@ class BasePage:
             # Save in progress — wait until it finishes
             WebDriverWait(self.driver, timeout).until(self.gone(saving_locator))
             WebDriverWait(self.driver, timeout).until(self.saves_settled, message="A save request is still in flight")
-            _time.sleep(0.3)
         except TimeoutException:
-            # Saving... didn't appear — either already saved or save was too fast
-            # to catch. Add a generous margin to ensure the network round-trip
-            # completes before navigating away.
-            _time.sleep(1.5)
+            # Saving... didn't appear: already saved, too fast to catch, or nothing
+            # to save. The save tracker sees the request itself, so wait for it
+            # rather than a fixed margin.
+            WebDriverWait(self.driver, timeout).until(self.saves_settled, message="A save request is still in flight")
 
         return self

@@ -117,7 +117,6 @@ def test_prv_func_242d_single_version_and_method_show_primary(driver, draft, pro
     assert page.access_method_has_primary("Alpha"), "The only access method has no Primary tag"
 
 
-UPDATE_PROVIDER = "mutation($i: UpdateVersionProviderInput!){ updateVersionProvider(input:$i){ success } }"
 NO_VERSION = "Add a version."
 NO_METHOD = "Add at least one access method to the Primary version."
 INCOMPLETE = "Complete the primary access method before publishing."
@@ -148,17 +147,11 @@ def test_prv_func_242e_review_blockers_follow_the_access_method(driver, draft, p
     page.wait_with_timeout(20).until(lambda d: "/versions" in d.current_url and "access-methods" in d.current_url,
                                      message=f"Fix on {NO_METHOD!r} did not open the access methods")
 
+    # A keyless OpenAI method used to save and show the "incomplete" item; the API
+    # now refuses it (test_api_115 covers that), so the method is made complete.
     body = provider_api.gql(NEW_PROVIDER, {"i": {"versionId": version, "provider": "OPENAI", "providerModelId": "gpt-zz-auto", "isPrimary": True,
-                                                 "config": {"name": "OpenAI"}}})
-    provider = body["data"]["createVersionProvider"]["data"]
-    assert provider, f"The API refused an OpenAI access method without a key, cannot arrange the incomplete state: {body}"
-    text = _review(page)
-    assert INCOMPLETE in text and NO_METHOD not in text, f"A primary access method without its key shows the wrong Review items:\n{text}"
-    assert "Not ready" in text, f"Review does not mark the configuration as not ready:\n{text}"
-    assert not page.publish_enabled(), "Publish AI Model is enabled with an incomplete primary access method"
-
-    body = provider_api.gql(UPDATE_PROVIDER, {"i": {"id": int(provider["id"]), "apiKey": "key-test-not-real"}})
-    assert body["data"]["updateVersionProvider"]["success"], body
+                                                 "apiKey": "key-test-not-real", "config": {"name": "OpenAI"}}})
+    assert body["data"]["createVersionProvider"]["success"], body
     text = _review(page)
     assert INCOMPLETE not in text and NO_METHOD not in text and NO_VERSION not in text, f"A complete access method is still listed as a blocker:\n{text}"
     assert "Ready" in text and "Not ready" not in text, f"Review does not mark the configuration as ready:\n{text}"
