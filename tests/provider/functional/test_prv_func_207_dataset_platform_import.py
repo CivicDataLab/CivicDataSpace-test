@@ -8,7 +8,7 @@
 import pytest
 
 from pages.provider.create_dataset_page import CreateDatasetPage
-from tests.provider.smoke.test_prv_021_wizard_validation import _open_step
+from tests.provider.smoke.test_prv_021_wizard_validation import _new_draft, _open_step
 
 pytestmark = [pytest.mark.functional]
 
@@ -16,7 +16,7 @@ URL = "https://github.com/datasets/gdp"  # long-lived public repo; the API test 
 SOURCE = "query($id: UUID!){ getDataset(datasetId:$id){ status source { platform sourceUrl } } }"
 
 
-def test_prv_func_207_generate_from_github(driver, open_listing, provider_api, cleanup):
+def test_prv_func_207_generate_from_github(driver, base_url, provider_dashboard, provider_api, cleanup):
     """
     Test Case ID: test_prv_func_207_generate_from_github
     Steps:
@@ -29,7 +29,7 @@ def test_prv_func_207_generate_from_github(driver, open_listing, provider_api, c
     if any((d.get("source") or {}).get("sourceUrl") == URL for d in own):
         pytest.skip(f"This account already holds an import of {URL}; a second one is refused by design")
 
-    _open_step("dataset", "resources", driver, open_listing, provider_api, cleanup)
+    _open_step("dataset", "resources", _new_draft("dataset", provider_api, cleanup), driver, base_url, provider_dashboard)
     original = driver.current_url.split("/dataset/")[1].split("/")[0]
     page = CreateDatasetPage(driver)
     new_id = page.import_from_platform("GitHub", URL)
