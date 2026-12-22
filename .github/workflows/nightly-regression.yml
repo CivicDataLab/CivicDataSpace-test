@@ -1,0 +1,18 @@
+# Regression tests run nightly against dev, not on every deploy: dev deploys
+# gate on smoke, then functional (rollback if either fails), which keeps the
+# deploy gate short. Schedules run from the default branch (main), which is
+# synced from CI.
+name: Nightly Regression
+
+on:
+  schedule:
+    - cron: '30 20 * * *'  # 02:00 IST
+  workflow_dispatch:
+
+jobs:
+  regression:
+    uses: ./.github/workflows/run-smoke.yml
+    with:
+      suite: regression
+      api_base_url: https://dev.api.civicdataspace.in
+    secrets: inherit
