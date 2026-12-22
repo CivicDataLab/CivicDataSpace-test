@@ -11,7 +11,7 @@ import uuid
 import pytest
 
 from pages.provider.create_dataset_page import CreateDatasetPage
-from tests.provider.smoke.test_prv_021_wizard_validation import _open_step
+from tests.provider.smoke.test_prv_021_wizard_validation import _new_draft, _open_step
 
 pytestmark = [pytest.mark.functional]
 
@@ -29,7 +29,7 @@ def _file_count(provider_api, dataset_id):
     return len(body["data"]["getDataset"]["resources"])
 
 
-def test_prv_func_208_uploaded_files_block_platform_until_cleared(driver, open_listing, provider_api, cleanup, sample_csv_path, tmp_path):
+def test_prv_func_208_uploaded_files_block_platform_until_cleared(driver, base_url, provider_dashboard, provider_api, cleanup, sample_csv_path, tmp_path):
     """
     Test Case ID: test_prv_func_208_uploaded_files_block_platform_until_cleared
     Steps:
@@ -38,7 +38,7 @@ def test_prv_func_208_uploaded_files_block_platform_until_cleared(driver, open_l
       3. Open Public Platform again and confirm "Clear Files and Switch"
       4. The Public Platform tab shows and the draft has no files left
     """
-    _open_step("dataset", "resources", driver, open_listing, provider_api, cleanup)
+    _open_step("dataset", "resources", _new_draft("dataset", provider_api, cleanup), driver, base_url, provider_dashboard)
     dataset_id = _dataset_id(driver)
     copy = str(tmp_path / f"qa_switch_{uuid.uuid4().hex[:8]}.csv")
     shutil.copy(sample_csv_path, copy)
@@ -58,7 +58,7 @@ def test_prv_func_208_uploaded_files_block_platform_until_cleared(driver, open_l
     assert _file_count(provider_api, dataset_id) == 0, "The uploaded file was not cleared"
 
 
-def test_prv_func_208_platform_url_blocks_upload_until_cleared(driver, open_listing, provider_api, cleanup):
+def test_prv_func_208_platform_url_blocks_upload_until_cleared(driver, base_url, provider_dashboard, provider_api, cleanup):
     """
     Test Case ID: test_prv_func_208_platform_url_blocks_upload_until_cleared
     Steps:
@@ -67,7 +67,7 @@ def test_prv_func_208_platform_url_blocks_upload_until_cleared(driver, open_list
       3. Cancel keeps the platform tab and the URL
       4. Open File Upload again and confirm "Clear URL and Switch"; the platform choice is reset
     """
-    _open_step("dataset", "resources", driver, open_listing, provider_api, cleanup)
+    _open_step("dataset", "resources", _new_draft("dataset", provider_api, cleanup), driver, base_url, provider_dashboard)
     page = CreateDatasetPage(driver)
     page.fill_platform("GitHub", URL)
 
