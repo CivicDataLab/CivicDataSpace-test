@@ -13,6 +13,7 @@ import pytest
 
 from locators.provider.create_publication_locators import CreatePublicationLocators as L
 from pages.provider.create_publication_page import CreatePublicationPage
+from pages.provider.route_i_page import RouteIPage
 from tests.api import publications as P
 from utils.provider_api import ProviderAPI
 
@@ -26,20 +27,33 @@ READ = (
 )
 
 
-def _open(driver, open_listing, provider_api, cleanup, segment, **fields):
-    """A draft with `fields` set, opened on `segment`, and the id it was created with."""
+_OWN_BASE = {}  # account email -> its own dashboard URL prefix, read once per run
+
+
+def _open(driver, logged_in_provider, base_url, test_credentials, provider_api, cleanup, segment, **fields):
+    """A draft with `fields` set, opened by URL on `segment`, and the id it was created with."""
     stem = f"zz-auto-pf-{uuid.uuid4().hex[:8]}"
     pid = provider_api.create_draft("publication", stem)
     cleanup.track("publication", pid, None)
+    video = fields.pop("video", None)
     if fields:
         P.update(provider_api.client, pid, **fields)
-    table = open_listing("individual", "Publications")
-    table.search(stem)
-    table.wait_for_rows(lambda rows: [r["title"] for r in rows] == [stem], f"The draft {stem!r} is not listed")
-    table.row_action(stem, "Edit")
+    if video:
+        P.add_youtube(provider_api.client, pid, video)
+    email = test_credentials[0]
+    if email not in _OWN_BASE:
+        logged_in_provider.goto_my_dashboard()
+        _OWN_BASE[email] = RouteIPage(driver).dashboard_base(base_url, "individual", None)
     page = CreatePublicationPage(driver)
-    page.wait_with_timeout(30).until(lambda d: "/publications/edit/" in d.current_url)
-    return page.open_editor_step(segment), pid, stem
+    page.visit(f"{_OWN_BASE[email]}/publications/edit/{pid}/{segment}")
+    page.wait_with_timeout(30).until(lambda d: f"/publications/edit/{pid}/{segment}" in d.current_url)
+    page.page_text()
+    return page, pid, stem
+
+
+@pytest.fixture
+def open_draft(driver, logged_in_provider, base_url, test_credentials, provider_api, cleanup):
+    return lambda segment, **fields: _open(driver, logged_in_provider, base_url, test_credentials, provider_api, cleanup, segment, **fields)
 
 
 def _saved(provider_api, pid):
@@ -78,13 +92,10 @@ BLOCKERS = {
 
 
 @pytest.mark.parametrize("missing", BLOCKERS)
-def test_prv_func_209a_review_blocks_publish_on_each_missing_field(driver, open_listing, provider_api, cleanup, missing):
+def test_prv_func_209a_review_blocks_publish_on_each_missing_field(driver, open_draft, provider_api, missing):
     """A complete draft can be published; leaving any one field out says which and disables Publish."""
     clear, message = BLOCKERS[missing]
-    page, pid, _ = _open(driver, open_listing, provider_api, cleanup, "details")
-    P.update(provider_api.client, pid, **{**_complete(provider_api), **clear})
-    P.add_youtube(provider_api.client, pid, f"https://youtu.be/{YOUTUBE_ID}")
-    page.open_editor_step("publish")
+    page, _, _ = open_draft("publish", **{**_complete(provider_api), **clear}, video=f"https://youtu.be/{YOUTUBE_ID}")
     if message is None:
         assert page.is_publish_enabled(), "Publish stayed disabled on a complete draft"
         return
@@ -93,8 +104,8 @@ def test_prv_func_209a_review_blocks_publish_on_each_missing_field(driver, open_
 
 
 @pytest.mark.parametrize("field", ["name", "description"])
-def test_prv_func_209b_whitespace_only_text_counts_as_empty(driver, open_listing, provider_api, cleanup, field):
-    page, _, _ = _open(driver, open_listing, provider_api, cleanup, "details")
+def test_prv_func_209b_whitespace_only_text_counts_as_empty(driver, open_draft, provider_api, field):
+    page, _, _ = open_draft("details")
     page.type_blank(field)
     page.press_continue()
     message = "Enter a resource name." if field == "name" else "Enter a description."
@@ -103,8 +114,8 @@ def test_prv_func_209b_whitespace_only_text_counts_as_empty(driver, open_listing
 
 
 @pytest.mark.parametrize("link", ["ftp://example.org/file", "javascript:alert(1)", "example.org/page", "http//example.org"])
-def test_prv_func_209c_external_link_needs_http_or_https(driver, open_listing, provider_api, cleanup, link):
-    page, pid, _ = _open(driver, open_listing, provider_api, cleanup, "details")
+def test_prv_func_209c_external_link_needs_http_or_https(driver, open_draft, provider_api, link):
+    page, pid, _ = open_draft("details")
     page.enter_external_link(link)
     assert page.is_text_shown("Enter a valid URL."), f"{link!r} was not refused"
     page.press_continue()
@@ -112,8 +123,8 @@ def test_prv_func_209c_external_link_needs_http_or_https(driver, open_listing, p
 
 
 @pytest.mark.parametrize("link", ["http://example.org/a", "https://example.org/a/b?c=1#d"])
-def test_prv_func_209d_external_link_is_saved(driver, open_listing, provider_api, cleanup, link):
-    page, pid, _ = _open(driver, open_listing, provider_api, cleanup, "details")
+def test_prv_func_209d_external_link_is_saved(driver, open_draft, provider_api, link):
+    page, pid, _ = open_draft("details")
     page.enter_external_link(link)
     page.wait_until_synced()
     assert not page.is_text_shown("Enter a valid URL.", timeout=2), f"{link!r} was refused"
@@ -122,9 +133,9 @@ def test_prv_func_209d_external_link_is_saved(driver, open_listing, provider_api
     assert page.find(L.EXTERNAL_LINK_INPUT).get_attribute("value") == link, "The link was not shown after a reload"
 
 
-def test_prv_func_209e_contributor_is_added_and_removed(driver, open_listing, provider_api, cleanup):
+def test_prv_func_209e_contributor_is_added_and_removed(driver, open_draft, provider_api):
     first, me, my_id = _my_name(provider_api)
-    page, pid, _ = _open(driver, open_listing, provider_api, cleanup, "details")
+    page, pid, _ = open_draft("details")
     page.add_contributor(first)
     assert page.is_connected("Contributors", me), f"{me!r} was not listed after being added"
     page.wait_until_synced()
@@ -138,11 +149,11 @@ def test_prv_func_209e_contributor_is_added_and_removed(driver, open_listing, pr
     assert page.is_text_shown("Add at least one contributor."), "Details did not ask for a contributor again"
 
 
-def test_prv_func_209f_details_are_saved_and_shown_in_review(driver, open_listing, provider_api, cleanup, sector_name):
+def test_prv_func_209f_details_are_saved_and_shown_in_review(driver, open_draft, provider_api, sector_name):
     first, me, my_id = _my_name(provider_api)
     name = f"zz-auto-pf-{uuid.uuid4().hex[:8]}"
     text = f"Written by an automated test {name}"
-    page, pid, _ = _open(driver, open_listing, provider_api, cleanup, "details")
+    page, pid, _ = open_draft("details")
     page.enter_resource_name(name)
     page.enter_description(text)
     page.enter_date("2024-03-05")
@@ -175,8 +186,8 @@ YOUTUBE_ACCEPTED = [
 YOUTUBE_REFUSED = ["https://www.youtube.com/", "https://www.youtube.com/watch", "ftp://youtu.be/" + YOUTUBE_ID, "youtu.be/" + YOUTUBE_ID]
 
 
-def test_prv_func_209g_every_youtube_link_form_is_accepted(driver, open_listing, provider_api, cleanup):
-    page, pid, _ = _open(driver, open_listing, provider_api, cleanup, "files")
+def test_prv_func_209g_every_youtube_link_form_is_accepted(driver, open_draft, provider_api):
+    page, pid, _ = open_draft("files")
     for count, url in enumerate(YOUTUBE_ACCEPTED, start=1):
         page.try_youtube_video(url)
         page.wait_with_timeout(30).until(lambda d: page.file_count() == count, f"{url!r} was not added as file {count}")
@@ -185,16 +196,16 @@ def test_prv_func_209g_every_youtube_link_form_is_accepted(driver, open_listing,
 
 
 @pytest.mark.parametrize("url", YOUTUBE_REFUSED)
-def test_prv_func_209h_youtube_links_without_a_video_are_refused(driver, open_listing, provider_api, cleanup, url):
-    page, _, _ = _open(driver, open_listing, provider_api, cleanup, "files")
+def test_prv_func_209h_youtube_links_without_a_video_are_refused(driver, open_draft, provider_api, url):
+    page, _, _ = open_draft("files")
     page.try_youtube_video(url)
     assert page.toast_shown("Enter a valid YouTube URL."), f"{url!r} was not refused"
     assert page.file_count() == 0, f"{url!r} was added to the list"
 
 
-def test_prv_func_209i_unsupported_file_type_is_ignored(driver, open_listing, provider_api, cleanup, tmp_path):
+def test_prv_func_209i_unsupported_file_type_is_ignored(driver, open_draft, provider_api, tmp_path):
     """The drop zone takes a .txt silently: it never joins the list, a PDF attached after it does."""
-    page, _, _ = _open(driver, open_listing, provider_api, cleanup, "files")
+    page, _, _ = open_draft("files")
     note = tmp_path / "zz-auto-note.txt"
     note.write_text("not a document")
     page.attach_file(str(note))
@@ -205,10 +216,10 @@ def test_prv_func_209i_unsupported_file_type_is_ignored(driver, open_listing, pr
     assert page.file_count() == 1, "The .txt file was added to the list"
 
 
-def test_prv_func_209j_adding_a_contributor_twice_keeps_one(driver, open_listing, provider_api, cleanup):
+def test_prv_func_209j_adding_a_contributor_twice_keeps_one(driver, open_draft, provider_api):
     """DataSpaceFrontend#560: the second add of the same person must not save a second contributor."""
     first, me, my_id = _my_name(provider_api)
-    page, pid, _ = _open(driver, open_listing, provider_api, cleanup, "details")
+    page, pid, _ = open_draft("details")
     page.add_contributor(first)
     assert page.is_connected("Contributors", me), f"{me!r} was not listed after being added"
     try:
@@ -236,9 +247,9 @@ def _stranger(provider_api):
     pytest.skip("no test account shares no organization with this worker's account")
 
 
-def test_prv_func_209k_contributor_found_by_full_email_is_offered(driver, open_listing, provider_api, cleanup):
+def test_prv_func_209k_contributor_found_by_full_email_is_offered(driver, open_draft, provider_api):
     """DataSpaceFrontend#570: a person found by their full email is offered, though the row shows neither email nor login."""
     email, name = _stranger(provider_api)
-    page, _, _ = _open(driver, open_listing, provider_api, cleanup, "details")
+    page, _, _ = open_draft("details")
     page.search_picker("Search contributors...", email)
     page.wait_for_picker_result(name)
