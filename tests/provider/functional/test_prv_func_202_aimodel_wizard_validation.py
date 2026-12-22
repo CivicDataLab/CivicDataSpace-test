@@ -7,6 +7,7 @@
 
 import pytest
 
+from pages.home_page import HomePage
 from pages.provider.create_ai_model_page import CreateAiModelPage
 from pages.provider.route_i_page import RouteIPage
 from locators.provider.ai_models_locators import AiModelsLocators as L
@@ -40,6 +41,19 @@ REVIEW_MESSAGES = {
     "language": "Define how language support applies to this model.",
     "license": "Select a usage license.",
 }
+
+
+def new_draft(driver, base_url, test_credentials, delete_draft_after):
+    """Create an AI model draft through the UI. Used by 206, 230, 241, 242, 246 and 247."""
+    email, password = test_credentials
+    driver.delete_all_cookies()
+    home = HomePage(driver, base_url)
+    home.load()
+    dash = home.go_to_login(flow="provider", email=email, password=password).goto_my_dashboard()
+    page = dash.click_ai_models_card().click_add_new_ai_model()
+    page.page_text()
+    delete_draft_after(driver.current_url)
+    return page
 
 
 @pytest.fixture
