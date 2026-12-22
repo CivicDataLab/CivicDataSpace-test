@@ -16,7 +16,7 @@ from pages.consumer.usecase_page import UseCasePage
 from tests.api.publications import gql
 from tests.api.publish_ready import make_use_case_publishable
 
-pytestmark = [pytest.mark.smoke, pytest.mark.deployed_pr("DataSpaceFrontend#566", site="HOME_URL_DEV")]
+pytestmark = [pytest.mark.smoke, pytest.mark.deployed_pr("DataSpaceFrontend#566", site="HOME_URL_DEV"), pytest.mark.xdist_group("public-listings")]
 
 ADD = "mutation{ addUseCase { ... on TypeUseCase { id } ... on OperationInfo { messages { message } } } }"
 PUBLISH = "mutation($i: String!){ publishUseCase(useCaseId:$i){ ... on TypeUseCase { status } ... on OperationInfo { messages { message } } } }"

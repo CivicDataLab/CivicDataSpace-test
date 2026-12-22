@@ -14,6 +14,7 @@ pytestmark = [
     pytest.mark.smoke,
     pytest.mark.readonly,
     pytest.mark.deployed_pr("DataSpaceFrontend#572", site="HOME_URL_DEV"),
+    pytest.mark.xdist_group("public-listings"),
 ]
 
 BASE_URL = os.getenv("HOME_URL_DEV", "https://dev.civicdataspace.in")

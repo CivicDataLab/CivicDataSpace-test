@@ -14,7 +14,7 @@ from pages.consumer.route_x_rich_text_page import RichTextPage
 from tests.api.publications import gql
 from tests.api.publish_ready import make_collaborative_publishable
 
-pytestmark = [pytest.mark.smoke]
+pytestmark = [pytest.mark.smoke, pytest.mark.xdist_group("public-listings")]
 
 ADD = "mutation{ addCollaborative { ... on TypeCollaborative { id } ... on OperationInfo { messages { message } } } }"
 UPDATE = "mutation($d: CollaborativeInputPartial!){ updateCollaborative(data:$d){ id } }"
