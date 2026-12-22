@@ -5,7 +5,7 @@
 # and the licence defaulted): publishing a draft that has exactly that subset
 # names exactly the others as missing and leaves it a draft, and only the full set
 # publishes. 64 combinations on one draft, so it costs two calls each.
-# `regression` is not selected by PR or default dispatch runs; use suite=full.
+# `regression`: runs nightly (nightly-regression.yml) and in suite=full.
 
 import itertools
 
@@ -15,9 +15,9 @@ from tests.api import publications as pub
 
 pytestmark = [pytest.mark.api, pytest.mark.regression]
 
-FIELDS = ["description", "authors", "publication_date", "resource_type", "sectors", "geographies"]
-CLEAR = {"description": "", "authors": [], "publication_date": None, "resource_type": None, "sectors": [], "geographies": []}
-INPUT_KEY = {"description": "description", "authors": "authors", "publication_date": "publicationDate",
+FIELDS = ["description", "contributors", "publication_date", "resource_type", "sectors", "geographies"]
+CLEAR = {"description": "", "contributors": [], "publication_date": None, "resource_type": None, "sectors": [], "geographies": []}
+INPUT_KEY = {"description": "description", "contributors": "contributorIds", "publication_date": "publicationDate",
              "resource_type": "resourceTypeId", "sectors": "sectorIds", "geographies": "geographyIds"}
 
 
@@ -29,7 +29,7 @@ def owner(graphql_client_for):
 @pytest.fixture(scope="module")
 def draft(owner):
     ready = pub.complete_fields(owner)
-    values = {"description": ready["description"], "authors": ready["authors"], "publication_date": ready["publicationDate"],
+    values = {"description": ready["description"], "contributors": ready["contributorIds"], "publication_date": ready["publicationDate"],
               "resource_type": ready["resourceTypeId"], "sectors": ready["sectorIds"], "geographies": ready["geographyIds"]}
     data = pub.create(owner, title=pub.unique_title("combo"))
     pub.add_youtube(owner, data["id"], "https://youtu.be/dQw4w9WgXcQ")
