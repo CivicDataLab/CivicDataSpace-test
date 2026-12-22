@@ -7,7 +7,8 @@
 
 import pytest
 
-from pages.home_page import HomePage
+from pages.provider.create_ai_model_page import CreateAiModelPage
+from pages.provider.route_i_page import RouteIPage
 from locators.provider.ai_models_locators import AiModelsLocators as L
 
 pytestmark = pytest.mark.spread  # independent tests: may run on any worker
@@ -41,22 +42,21 @@ REVIEW_MESSAGES = {
 }
 
 
-def new_draft(driver, base_url, test_credentials, delete_draft_after):
-    email, password = test_credentials
-    driver.delete_all_cookies()
-    home = HomePage(driver, base_url)
-    home.load()
-    dash = home.go_to_login(flow="provider", email=email, password=password).goto_my_dashboard()
-    page = dash.click_ai_models_card().click_add_new_ai_model()
+@pytest.fixture
+def page(driver, base_url, provider_dashboard, provider_api, delete_draft_after):
+    """A fresh AI model draft on its Versions step, made through the API with the input Create AI Model sends."""
+    model_id = provider_api.create_draft("aimodel", "New AI Model")
+    url = f"{RouteIPage(driver).dashboard_base(base_url, 'self', None)}/aimodels/edit/{model_id}/versions"
+    delete_draft_after(url)
+    driver.get(url)
+    page = CreateAiModelPage(driver)
     page.page_text()
-    delete_draft_after(driver.current_url)
     return page
 
 
 @pytest.mark.functional
 @pytest.mark.timeout(600)
-def test_prv_func_202a_version_sheet_options_change_fields(driver, base_url, test_credentials, delete_draft_after):
-    page = new_draft(driver, base_url, test_credentials, delete_draft_after)
+def test_prv_func_202a_version_sheet_options_change_fields(page):
     page.open_version_sheet()
 
     assert page.sheet_select_options(L.LIFECYCLE_SELECT) == LIFECYCLE_STAGES
@@ -95,9 +95,8 @@ def test_prv_func_202a_version_sheet_options_change_fields(driver, base_url, tes
 
 @pytest.mark.functional
 @pytest.mark.timeout(420)
-def test_prv_func_202b_access_method_required_fields(driver, base_url, test_credentials, delete_draft_after):
+def test_prv_func_202b_access_method_required_fields(page):
     """A Custom API access method is not added while its required fields are empty."""
-    page = new_draft(driver, base_url, test_credentials, delete_draft_after)
     page.open_version_sheet().open_access_form()
     page.pick_sheet_option(L.PROVIDER_TYPE_SELECT, "Custom API")
     page.press_add_access_method()
@@ -108,8 +107,7 @@ def test_prv_func_202b_access_method_required_fields(driver, base_url, test_cred
 
 @pytest.mark.functional
 @pytest.mark.timeout(420)
-def test_prv_func_202c_invalid_endpoint_url_rejected(driver, base_url, test_credentials, delete_draft_after):
-    page = new_draft(driver, base_url, test_credentials, delete_draft_after)
+def test_prv_func_202c_invalid_endpoint_url_rejected(page):
     page.open_version_sheet().open_access_form()
     page.pick_sheet_option(L.PROVIDER_TYPE_SELECT, "Custom API")
     page.fill_sheet_field("accessName", "[qa-matrix] bad url")
@@ -121,8 +119,7 @@ def test_prv_func_202c_invalid_endpoint_url_rejected(driver, base_url, test_cred
 
 @pytest.mark.functional
 @pytest.mark.timeout(420)
-def test_prv_func_202d_timeout_bounds(driver, base_url, test_credentials, delete_draft_after):
-    page = new_draft(driver, base_url, test_credentials, delete_draft_after)
+def test_prv_func_202d_timeout_bounds(page):
     page.open_version_sheet().open_access_form()
     page.pick_sheet_option(L.PROVIDER_TYPE_SELECT, "Custom API")
     accepted = []
@@ -135,8 +132,7 @@ def test_prv_func_202d_timeout_bounds(driver, base_url, test_credentials, delete
 
 @pytest.mark.functional
 @pytest.mark.timeout(420)
-def test_prv_func_202e_duplicate_version_name_refused(driver, base_url, test_credentials, delete_draft_after):
-    page = new_draft(driver, base_url, test_credentials, delete_draft_after)
+def test_prv_func_202e_duplicate_version_name_refused(page):
     page.open_version_sheet().enter_version_name("1.0").press_save_version()
     assert page.is_version_saved(), "Version 1.0 was not saved"
     page.cancel_version_sheet()
@@ -149,8 +145,7 @@ def test_prv_func_202e_duplicate_version_name_refused(driver, base_url, test_cre
 
 @pytest.mark.functional
 @pytest.mark.timeout(420)
-def test_prv_func_202f_version_name_required(driver, base_url, test_credentials, delete_draft_after):
-    page = new_draft(driver, base_url, test_credentials, delete_draft_after)
+def test_prv_func_202f_version_name_required(page):
     page.open_version_sheet().press_save_version()
     assert not page.is_version_saved(timeout=8), "Save Version saved a version with no name"
     page.cancel_version_sheet().reload()
@@ -160,9 +155,8 @@ def test_prv_func_202f_version_name_required(driver, base_url, test_credentials,
 
 @pytest.mark.functional
 @pytest.mark.timeout(720)
-def test_prv_func_202g_model_information_gates_review(driver, base_url, test_credentials, delete_draft_after, sector_name):
+def test_prv_func_202g_model_information_gates_review(driver, page, sector_name):
     """Each required Model Information field removes exactly its own Review item."""
-    page = new_draft(driver, base_url, test_credentials, delete_draft_after)
     page.go_to_details()
 
     domains = page.get_domain_option_values()
@@ -203,8 +197,7 @@ def test_prv_func_202g_model_information_gates_review(driver, base_url, test_cre
 
 @pytest.mark.functional
 @pytest.mark.timeout(420)
-def test_prv_func_202h_description_alone_is_autosaved(driver, base_url, test_credentials, delete_draft_after):
-    page = new_draft(driver, base_url, test_credentials, delete_draft_after)
+def test_prv_func_202h_description_alone_is_autosaved(page):
     page.go_to_details()
     page.enter_description("[qa-matrix] description only")
     page.wait_for_autosave()
@@ -215,8 +208,7 @@ def test_prv_func_202h_description_alone_is_autosaved(driver, base_url, test_cre
 
 @pytest.mark.functional
 @pytest.mark.timeout(420)
-def test_prv_func_202i_cancel_discards_new_version(driver, base_url, test_credentials, delete_draft_after):
-    page = new_draft(driver, base_url, test_credentials, delete_draft_after)
+def test_prv_func_202i_cancel_discards_new_version(page):
     page.open_version_sheet()
     page.pick_sheet_option(L.LIFECYCLE_SELECT, "Testing")
     page.open_access_form()
@@ -239,13 +231,13 @@ def _custom_api_method(page, endpoint="https://example.com/v1"):
 
 @pytest.mark.functional
 @pytest.mark.timeout(420)
-def test_prv_func_202j_backend_refusal_is_shown(driver, base_url, test_credentials, delete_draft_after):
+def test_prv_func_202j_backend_refusal_is_shown(page):
     """DataSpaceFrontend#549: an access method the backend refuses shows its message instead of a success.
 
     Add Access Method is the call that reaches the backend; its error toast lasts ~3 s, so check it before
     anything else (checking after Save Version only passed while that toast happened to still be up).
     """
-    page = _custom_api_method(new_draft(driver, base_url, test_credentials, delete_draft_after),
+    page = _custom_api_method(page,
                               endpoint="http://my-model-server/v1")  # a browser-valid URL the backend refuses
     page.press_add_access_method()
     assert page.shows_message("API endpoint URL must be a valid URL"), "The backend's refusal was not shown"
@@ -254,9 +246,9 @@ def test_prv_func_202j_backend_refusal_is_shown(driver, base_url, test_credentia
 
 @pytest.mark.functional
 @pytest.mark.timeout(420)
-def test_prv_func_202k_timeout_over_600_refused(driver, base_url, test_credentials, delete_draft_after):
+def test_prv_func_202k_timeout_over_600_refused(page):
     """DataSpaceFrontend#549: a timeout above the backend's 600 s limit is refused before saving."""
-    page = _custom_api_method(new_draft(driver, base_url, test_credentials, delete_draft_after))
+    page = _custom_api_method(page)
     page.fill_sheet_field("apiTimeoutSeconds", "900")
     page.press_add_access_method()
     assert page.shows_message("Timeout must be between 1 and 600 seconds"), "A 900 s timeout was not refused"
@@ -265,9 +257,8 @@ def test_prv_func_202k_timeout_over_600_refused(driver, base_url, test_credentia
 
 @pytest.mark.functional
 @pytest.mark.timeout(420)
-def test_prv_func_202l_domain_shows_its_label_not_the_enum(driver, base_url, test_credentials, delete_draft_after):
+def test_prv_func_202l_domain_shows_its_label_not_the_enum(driver, page):
     """DataSpaceFrontend#520: a picked Domain reads 'Agriculture', never the raw 'AGRICULTURE'."""
-    page = new_draft(driver, base_url, test_credentials, delete_draft_after)
     page.go_to_details()
     page.select_domain("Agriculture")
     page.wait_for_autosave()
@@ -283,9 +274,8 @@ def test_prv_func_202l_domain_shows_its_label_not_the_enum(driver, base_url, tes
 
 @pytest.mark.functional
 @pytest.mark.timeout(420)
-def test_prv_func_202m_maximum_tokens_is_chosen_saved_and_reviewed(driver, base_url, test_credentials, delete_draft_after):
+def test_prv_func_202m_maximum_tokens_is_chosen_saved_and_reviewed(driver, page):
     """DataSpace#371 / DataSpaceFrontend#558: Maximum Tokens is a select on Model Information, it persists, and Review shows it."""
-    page = new_draft(driver, base_url, test_credentials, delete_draft_after)
     page.go_to_details()
     options = page.get_select_options(L.MAX_TOKENS_SELECT)
     assert options[:3] == ["1024", "2048", "4096"] and len(options) >= 5, f"Maximum Tokens options look wrong: {options}"
