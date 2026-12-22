@@ -12,7 +12,7 @@ import requests
 
 from pages.consumer.search_page import SearchPage
 
-pytestmark = [pytest.mark.smoke, pytest.mark.readonly]
+pytestmark = [pytest.mark.smoke, pytest.mark.readonly, pytest.mark.xdist_group("public-listings")]
 
 BASE_URL = os.getenv("HOME_URL_DEV", "https://dev.civicdataspace.in").rstrip("/")
 API_BASE_URL = os.getenv("API_BASE_URL", "https://dev.api.civicdataspace.in").rstrip("/")
