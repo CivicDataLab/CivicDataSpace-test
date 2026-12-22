@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: 'Which tests to run: smoke | functional | full (smoke+functional+regression) | readonly (the production allowlist: readonly-marked api + consumer tests; provider never runs). Empty keeps the legacy selection.'
+        description: 'Which tests to run: smoke | functional | regression (nightly) | full (smoke+functional+regression) | readonly (the production allowlist: readonly-marked api + consumer tests; provider never runs). Empty keeps the legacy selection.'
         type: string
         required: false
         default: ''
@@ -41,7 +41,7 @@ on:
         required: false
         default: false
       suite:
-        description: 'Which tests to run: smoke | functional | full (smoke+functional+regression) | readonly (the production allowlist: readonly-marked api + consumer tests; provider never runs). Empty keeps the legacy selection.'
+        description: 'Which tests to run: smoke | functional | regression (nightly) | full (smoke+functional+regression) | readonly (the production allowlist: readonly-marked api + consumer tests; provider never runs). Empty keeps the legacy selection.'
         type: string
         required: false
         default: ''
@@ -218,6 +218,7 @@ jobs:
             smoke)      m="smoke";                             p="tests/consumer" ;;
             functional) m="functional";                        p="tests/consumer" ;;
             full)       m="smoke or functional or regression"; p="tests/consumer" ;;
+            regression) m="regression";                        p="tests/consumer" ;;
             readonly)   m="readonly";                          p="tests/consumer" ;;
             "")         p="tests/consumer"
                         if [[ "$EVENT" == "workflow_dispatch" || "$EVENT" == "workflow_call" ]]; then m="smoke or functional"; else m="smoke"; fi ;;
@@ -278,7 +279,7 @@ jobs:
   # provider dashboard. Known defects are strict xfails (tests/accessibility/conftest.py).
   accessibility:
     needs: [wait-deploy, consumer-smoke]
-    if: ${{ !cancelled() && !inputs.only_provider && inputs.suite != 'readonly' }}
+    if: ${{ !cancelled() && !inputs.only_provider && inputs.suite != 'readonly' && inputs.suite != 'regression' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -500,6 +501,7 @@ jobs:
             smoke)      m="smoke";                             p="tests/api" ;;
             functional) m="functional";                        p="tests/api" ;;
             full)       m="smoke or functional or regression"; p="tests/api" ;;
+            regression) m="regression";                        p="tests/api" ;;
             readonly)   m="readonly";                          p="tests/api" ;;
             "")         p="tests/api/smoke"
                         if [[ "$EVENT" == "workflow_dispatch" || "$EVENT" == "workflow_call" ]]; then m="smoke or functional"; else m="smoke"; fi ;;
@@ -588,7 +590,7 @@ jobs:
   # required check "Full Suite (dev) / api-smoke" keeps its name.
   api-matrix:
     needs: [wait-deploy, provider-smoke]
-    if: ${{ !cancelled() && !inputs.only_provider && inputs.suite != 'smoke' && inputs.suite != 'readonly' }}
+    if: ${{ !cancelled() && !inputs.only_provider && inputs.suite != 'smoke' && inputs.suite != 'readonly' && inputs.suite != 'regression' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -766,6 +768,7 @@ jobs:
             smoke)      m="smoke";                             p="tests/provider" ;;
             functional) m="functional";                        p="tests/provider" ;;
             full)       m="smoke or functional or regression"; p="tests/provider" ;;
+            regression) m="regression";                        p="tests/provider" ;;
             readonly)   m="readonly";                          p="tests/provider" ;;
             "")         p="tests/provider/smoke"
                         if [[ "$EVENT" == "workflow_dispatch" || "$EVENT" == "workflow_call" ]]; then m="smoke or functional"; else m="smoke"; fi ;;
