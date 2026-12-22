@@ -15,7 +15,7 @@ import requests
 
 from pages.consumer.published_item_page import PublishedItemPage
 
-pytestmark = [pytest.mark.smoke]
+pytestmark = [pytest.mark.smoke, pytest.mark.xdist_group("public-listings")]
 
 BASE_URL = os.getenv("HOME_URL_DEV", "https://dev.civicdataspace.in").rstrip("/")
 API_BASE_URL = os.getenv("API_BASE_URL", "https://dev.api.civicdataspace.in").rstrip("/")

@@ -14,7 +14,7 @@ from pages.consumer.route_x_rich_text_page import RichTextPage
 from tests.api.publications import gql
 from tests.api.publish_ready import make_collaborative_publishable
 
-pytestmark = [pytest.mark.smoke]
+pytestmark = [pytest.mark.smoke, pytest.mark.xdist_group("public-listings")]
 
 ADD = "mutation{ addCollaborative { ... on TypeCollaborative { id } ... on OperationInfo { messages { message } } } }"
 UPDATE = "mutation($d: CollaborativeInputPartial!){ updateCollaborative(data:$d){ id } }"
@@ -51,9 +51,11 @@ def sanitized_collaborative(graphql_client):
         published = True
         yield stored["slug"]
     finally:
-        if published:
-            gql(graphql_client, UNPUBLISH, {"i": cid})
+        # Unpublish first: deleting a published collaborative leaves it in the cached public
+        # listing (DataSpaceBackend#396), which fails the listing tests.
+        unpublished = gql(graphql_client, UNPUBLISH, {"i": cid}) if published else None
         gql(graphql_client, DELETE, {"i": cid})
+        assert not published or ((unpublished.get("data") or {}).get("unpublishCollaborative") or {}).get("status") == "DRAFT", f"could not unpublish collaborative {cid}: {unpublished}"
 
 
 @pytest.fixture

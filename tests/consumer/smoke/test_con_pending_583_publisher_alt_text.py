@@ -33,7 +33,7 @@ import requests
 
 from pages.consumer.published_item_page import PublishedItemPage
 
-pytestmark = [pytest.mark.smoke, pytest.mark.pending_pr("DataSpaceFrontend#583")]
+pytestmark = [pytest.mark.smoke, pytest.mark.pending_pr("DataSpaceFrontend#583"), pytest.mark.xdist_group("public-listings")]
 
 import os
 

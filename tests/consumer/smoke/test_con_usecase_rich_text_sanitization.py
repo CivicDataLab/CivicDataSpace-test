@@ -16,10 +16,11 @@ from pages.consumer.usecase_page import UseCasePage
 from tests.api.publications import gql
 from tests.api.publish_ready import make_use_case_publishable
 
-pytestmark = [pytest.mark.smoke, pytest.mark.deployed_pr("DataSpaceFrontend#566", site="HOME_URL_DEV")]
+pytestmark = [pytest.mark.smoke, pytest.mark.deployed_pr("DataSpaceFrontend#566", site="HOME_URL_DEV"), pytest.mark.xdist_group("public-listings")]
 
 ADD = "mutation{ addUseCase { ... on TypeUseCase { id } ... on OperationInfo { messages { message } } } }"
 PUBLISH = "mutation($i: String!){ publishUseCase(useCaseId:$i){ ... on TypeUseCase { status } ... on OperationInfo { messages { message } } } }"
+UNPUBLISH = "mutation($i: String!){ unpublishUseCase(useCaseId:$i){ ... on TypeUseCase { status } ... on OperationInfo { messages { message } } } }"
 DELETE = "mutation($i: String!){ deleteUseCase(useCaseId:$i) }"
 UPDATE_SUMMARY = "mutation($d: UseCaseInputPartial!){ updateUseCase(data:$d){ id } }"
 STORED_SUMMARY = "query($pk: ID!){ useCase(pk:$pk){ summary } }"
@@ -39,6 +40,7 @@ def sanitized_usecase(graphql_client):
     body = gql(graphql_client, ADD)
     assert not body.get("errors"), body
     uc_id = body["data"]["addUseCase"]["id"]
+    published = False
     try:
         make_use_case_publishable(graphql_client, uc_id)
         body = gql(graphql_client, UPDATE_SUMMARY, {"d": {"id": uc_id, "summary": SUMMARY_HTML}})
@@ -49,9 +51,14 @@ def sanitized_usecase(graphql_client):
             pytest.skip(f"the backend now strips the unsafe markup itself ({stored!r}), so the page can't show the frontend's sanitizer")
         body = gql(graphql_client, PUBLISH, {"i": uc_id})
         assert not body.get("errors") and body["data"]["publishUseCase"].get("status") == "PUBLISHED", body
+        published = True
         yield uc_id
     finally:
+        # Unpublish first: deleting a published use case leaves it in the cached public
+        # listing (DataSpaceBackend#396), which fails the listing tests.
+        unpublished = gql(graphql_client, UNPUBLISH, {"i": uc_id}) if published else None
         gql(graphql_client, DELETE, {"i": uc_id})
+        assert not published or ((unpublished.get("data") or {}).get("unpublishUseCase") or {}).get("status") == "DRAFT", f"could not unpublish use case {uc_id}: {unpublished}"
 
 
 @pytest.fixture

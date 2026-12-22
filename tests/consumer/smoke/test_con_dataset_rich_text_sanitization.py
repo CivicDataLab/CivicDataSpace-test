@@ -14,13 +14,13 @@ from pages.consumer.route_x_rich_text_page import RichTextPage
 from tests.api.publications import gql
 from tests.api.publish_ready import make_dataset_publishable
 
-pytestmark = [pytest.mark.smoke]
+pytestmark = [pytest.mark.smoke, pytest.mark.xdist_group("public-listings")]
 
 ADD = "mutation{ addDataset(createInput:{datasetType: DATA}){ success data { id } } }"
 RENAME = "mutation($i: UpdateDatasetInput!){ updateDataset(updateDatasetInput:$i){ __typename } }"
 SET_DESC = "mutation($i: UpdateMetadataInput!){ addUpdateDatasetMetadata(updateMetadataInput:$i){ success data { description } } }"
 PUBLISH = "mutation($id: UUID!){ publishDataset(datasetId:$id){ ... on TypeDataset { status } ... on OperationInfo { messages { message } } } }"
-UNPUBLISH = "mutation($id: UUID!){ unpublishDataset(datasetId:$id){ ... on TypeDataset { status } ... on OperationInfo { messages { message } } } }"
+UNPUBLISH = "mutation($id: UUID!){ unPublishDataset(datasetId:$id){ ... on TypeDataset { status } ... on OperationInfo { messages { message } } } }"
 DELETE = "mutation($id: UUID!){ deleteDataset(datasetId:$id) }"
 
 MARKER = uuid.uuid4().hex[:8]
@@ -54,9 +54,11 @@ def sanitized_dataset(graphql_client):
         published = True
         yield did
     finally:
-        if published:
-            gql(graphql_client, UNPUBLISH, {"id": did})
+        # Unpublish first: deleting a published dataset leaves it in the cached public
+        # listing (DataSpaceBackend#396), which fails the listing tests.
+        unpublished = gql(graphql_client, UNPUBLISH, {"id": did}) if published else None
         gql(graphql_client, DELETE, {"id": did})
+        assert not published or ((unpublished.get("data") or {}).get("unPublishDataset") or {}).get("status") == "DRAFT", f"could not unpublish dataset {did}: {unpublished}"
 
 
 @pytest.fixture

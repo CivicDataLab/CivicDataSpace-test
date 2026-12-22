@@ -22,6 +22,7 @@ METADATA = """mutation($i: UpdateUseCaseMetadataInput!){ addUpdateUsecaseMetadat
   ... on TypeUseCase { id } ... on OperationInfo { messages { message } } } }"""
 READ = "query($p: ID!){ useCase(pk:$p){ %s } }" % FIELDS
 PUBLISH = "mutation($i: String!){ publishUseCase(useCaseId:$i){ ... on TypeUseCase { status } ... on OperationInfo { messages { message } } } }"
+UNPUBLISH = "mutation($i: String!){ unpublishUseCase(useCaseId:$i){ __typename } }"
 DELETE = "mutation($i: String!){ deleteUseCase(useCaseId:$i) }"
 
 
@@ -209,4 +210,5 @@ def test_published_use_case_cannot_be_edited(graphql_client):
         body = _update(graphql_client, uc_id, title=f"[qa-matrix] after publish {uuid.uuid4().hex[:4]}")
         assert any("not in draft status" in m for m in _errors(body)), body
     finally:
+        gql(graphql_client, UNPUBLISH, {"i": uc_id})  # deleting while published leaves it in search (DataSpaceBackend#396)
         gql(graphql_client, DELETE, {"i": uc_id})

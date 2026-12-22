@@ -22,6 +22,7 @@ KINDS = {
         "add": "mutation{ addUseCase { ... on TypeUseCase { id } } }",
         "update": "mutation($d: UseCaseInputPartial!){ updateUseCase(data:$d){ ... on TypeUseCase { id } } }",
         "publish": "mutation($id: String!){ publishUseCase(useCaseId:$id){ ... on TypeUseCase { status } } }",
+        "unpublish": "mutation($id: String!){ unpublishUseCase(useCaseId:$id){ __typename } }",
         "delete": "mutation($id: String!){ deleteUseCase(useCaseId:$id) }",
         "ready": make_use_case_publishable,
     },
@@ -35,6 +36,7 @@ KINDS = {
             "mutation($id: String!){ publishCollaborative(collaborativeId:$id)"
             "{ ... on TypeCollaborative { status } } }"
         ),
+        "unpublish": "mutation($id: String!){ unpublishCollaborative(collaborativeId:$id){ __typename } }",
         "delete": "mutation($id: String!){ deleteCollaborative(collaborativeId:$id) }",
         "ready": make_collaborative_publishable,
     },
@@ -65,4 +67,5 @@ def test_long_summary_publishes_and_is_searchable(graphql_client_for, anon_api_c
         ids = {str(r.get("id")) for r in resp.json().get("results", [])}
         assert item_id in ids, f"published {kind} with a 40KB summary is missing from search"
     finally:
+        pub.gql(owner, q["unpublish"], {"id": item_id})  # deleting while published leaves it in search (DataSpaceBackend#396)
         pub.gql(owner, q["delete"], {"id": item_id})
