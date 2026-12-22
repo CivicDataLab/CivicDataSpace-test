@@ -51,9 +51,11 @@ def sanitized_collaborative(graphql_client):
         published = True
         yield stored["slug"]
     finally:
-        if published:
-            gql(graphql_client, UNPUBLISH, {"i": cid})
+        # Unpublish first: deleting a published collaborative leaves it in the cached public
+        # listing (DataSpaceBackend#396), which fails the listing tests.
+        unpublished = gql(graphql_client, UNPUBLISH, {"i": cid}) if published else None
         gql(graphql_client, DELETE, {"i": cid})
+        assert not published or ((unpublished.get("data") or {}).get("unpublishCollaborative") or {}).get("status") == "DRAFT", f"could not unpublish collaborative {cid}: {unpublished}"
 
 
 @pytest.fixture
