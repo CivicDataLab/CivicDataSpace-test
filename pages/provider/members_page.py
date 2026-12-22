@@ -10,6 +10,7 @@ from pages.base_page import BasePage
 
 
 class MembersPage(BasePage):
+    PAGE_SIZE = 10  # DataSpaceFrontend TABLE_PAGE_SIZE
     """An organization's "Admin & Members" page. Actions only; the tests assert."""
 
     def open(self) -> "MembersPage":
@@ -38,7 +39,10 @@ class MembersPage(BasePage):
             return self.rows()
 
     def wait_for_rows(self, count: int, with_actions: bool = True) -> list[dict]:
-        """Wait until `count` members are listed, with their actions rendered unless `with_actions` is False."""
+        """Wait until `count` members are listed (capped at one page), with their actions rendered unless
+        `with_actions` is False."""
+        count = min(count, self.PAGE_SIZE)
+
         def check(d):
             rows = self.rows()
             return rows if len(rows) == count and (not with_actions or all(r["actions"] for r in rows)) else False
