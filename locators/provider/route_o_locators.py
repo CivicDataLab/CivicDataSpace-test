@@ -31,7 +31,7 @@ class RouteODatasetFileLocators:
 
 
 class RouteOImageLocators:
-    # A labelled image field ("Logo", "Cover Image") and its Remove button.
-    REMOVE = "//main//*[normalize-space(text())='{label}']/ancestor::div[.//button[normalize-space()='Remove']][1]//button[normalize-space()='Remove']"
-    PREVIEW = "//main//*[normalize-space(text())='{label}']/ancestor::div[.//button[normalize-space()='Remove']][1]//img"
+    # A labelled image field ("Logo", "Cover Image"): div > div(label, hint) + upload area.
+    # Scoped to the field itself, so an emptied field can't match a sibling's Remove.
+    REMOVE = "//main//*[normalize-space(text())='{label}']/../..//button[normalize-space()='Remove']"
     SOLE_REMOVE = "//main//button[normalize-space()='Remove']"
