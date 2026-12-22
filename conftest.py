@@ -736,7 +736,9 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         # --dist loadgroup: every file stays on one worker (the numbered flows share
         # state) unless it is marked `spread`: its tests are independent and go to any worker.
-        if not item.get_closest_marker("spread"):
+        # Files that name the same xdist_group take turns on one worker: "public-listings" holds
+        # the tests that publish a temporary record and the ones that check the public listings.
+        if not item.get_closest_marker("spread") and not item.get_closest_marker("xdist_group"):
             item.add_marker(pytest.mark.xdist_group(item.nodeid.split("::")[0]))
         marker = item.get_closest_marker("pending_pr")
         if marker:
