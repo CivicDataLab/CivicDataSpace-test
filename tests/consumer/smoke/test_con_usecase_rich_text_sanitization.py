@@ -20,7 +20,7 @@ pytestmark = [pytest.mark.smoke, pytest.mark.deployed_pr("DataSpaceFrontend#566"
 
 ADD = "mutation{ addUseCase { ... on TypeUseCase { id } ... on OperationInfo { messages { message } } } }"
 PUBLISH = "mutation($i: String!){ publishUseCase(useCaseId:$i){ ... on TypeUseCase { status } ... on OperationInfo { messages { message } } } }"
-UNPUBLISH = "mutation($i: String!){ unpublishUseCase(useCaseId:$i){ __typename } }"
+UNPUBLISH = "mutation($i: String!){ unpublishUseCase(useCaseId:$i){ ... on TypeUseCase { status } ... on OperationInfo { messages { message } } } }"
 DELETE = "mutation($i: String!){ deleteUseCase(useCaseId:$i) }"
 UPDATE_SUMMARY = "mutation($d: UseCaseInputPartial!){ updateUseCase(data:$d){ id } }"
 STORED_SUMMARY = "query($pk: ID!){ useCase(pk:$pk){ summary } }"
@@ -56,9 +56,9 @@ def sanitized_usecase(graphql_client):
     finally:
         # Unpublish first: deleting a published use case leaves it in the cached public
         # listing (DataSpaceBackend#396), which fails the listing tests.
-        unpublished = gql(graphql_client, UNPUBLISH, {"i": uc_id}) if published else {}
+        unpublished = gql(graphql_client, UNPUBLISH, {"i": uc_id}) if published else None
         gql(graphql_client, DELETE, {"i": uc_id})
-        assert not unpublished.get("errors"), f"could not unpublish use case {uc_id}: {unpublished['errors']}"
+        assert not published or ((unpublished.get("data") or {}).get("unpublishUseCase") or {}).get("status") == "DRAFT", f"could not unpublish use case {uc_id}: {unpublished}"
 
 
 @pytest.fixture

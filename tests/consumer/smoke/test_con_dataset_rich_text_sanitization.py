@@ -56,9 +56,9 @@ def sanitized_dataset(graphql_client):
     finally:
         # Unpublish first: deleting a published dataset leaves it in the cached public
         # listing (DataSpaceBackend#396), which fails the listing tests.
-        unpublished = gql(graphql_client, UNPUBLISH, {"id": did}) if published else {}
+        unpublished = gql(graphql_client, UNPUBLISH, {"id": did}) if published else None
         gql(graphql_client, DELETE, {"id": did})
-        assert not unpublished.get("errors"), f"could not unpublish dataset {did}: {unpublished['errors']}"
+        assert not published or ((unpublished.get("data") or {}).get("unPublishDataset") or {}).get("status") == "DRAFT", f"could not unpublish dataset {did}: {unpublished}"
 
 
 @pytest.fixture
