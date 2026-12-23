@@ -68,6 +68,8 @@ def test_first_dataset_cards_publisher_alt_is_the_publishers_name(driver, base_u
 
     slug = _slug(href)
     record = dataset_by_slug.get(slug)
+    if not record and slug.startswith("zz-auto-"):
+        pytest.skip(f"first card {slug!r} is a provider test's dataset, published or deleted while this ran")
     assert record, f"first card {href} (slug {slug!r}) is not in the search API's results"
 
     expected = (record["user"]["name"] if record.get("is_individual_dataset") else
