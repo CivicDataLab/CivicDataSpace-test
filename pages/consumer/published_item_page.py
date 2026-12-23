@@ -116,8 +116,9 @@ class PublishedItemPage(BasePage):
     def history_length(self) -> int:
         return self.driver.execute_script("return window.history.length;")
 
-    def result_hrefs(self, path) -> set:
-        return {a.get_attribute("href") for a in self.driver.find_elements(By.XPATH, L.RESULT_LINK.format(path=path))}
+    def result_hrefs(self, path) -> list:
+        """Result card links in page order, each once."""
+        return list(dict.fromkeys(a.get_attribute("href") for a in self.driver.find_elements(By.XPATH, L.RESULT_LINK.format(path=path))))
 
     def first_result_logo(self, path):
         """(href, alt) of the first result card's publisher logo (not the sector icon), alt None if no such img."""

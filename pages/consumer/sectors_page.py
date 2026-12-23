@@ -30,7 +30,7 @@ class SectorsPage(BasePage):
                 f"({SectorsLocators.SEC_FIRST_CARD[1]})[{sector_index+1}]"
             ))
         )
-        sector_link.click()
+        self.driver.execute_script("arguments[0].scrollIntoView({block:'center'}); arguments[0].click();", sector_link)
 
         # 2) click the Mth dataset card
         dataset_card = self.wait.until(
@@ -38,7 +38,7 @@ class SectorsPage(BasePage):
                 f"({SectorsLocators.SEC_DATASET_FIRST_CARD[1]})[{dataset_index+1}]"
             ))
         )
-        dataset_card.click()
+        self.driver.execute_script("arguments[0].scrollIntoView({block:'center'}); arguments[0].click();", dataset_card)
 
         # 3) find & wait for the Download link
         download_link = self.wait.until(
