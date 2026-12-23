@@ -33,7 +33,7 @@ class UseCasePage(BasePage):
                 (By.XPATH, f"({UseCaseLocators.UC_FIRST_CARD[1]})[{usecase_index + 1}]")
             )
         )
-        sector_link.click()
+        self.driver.execute_script("arguments[0].scrollIntoView({block:'center'}); arguments[0].click();", sector_link)
         datasets = self.driver.find_elements(*UseCaseLocators.UC_DATASET_FIRST_CARD)
         if len(datasets) <= dataset_index:
             return None  # Not enough datasets
@@ -42,7 +42,7 @@ class UseCasePage(BasePage):
                 (By.XPATH, f"({UseCaseLocators.UC_DATASET_FIRST_CARD[1]})[{dataset_index + 1}]")
             )
         )
-        dataset_card.click()
+        self.driver.execute_script("arguments[0].scrollIntoView({block:'center'}); arguments[0].click();", dataset_card)
         download_link = self.wait.until(
             EC.element_to_be_clickable(UseCaseLocators.DOWNLOAD_LINK)
         )
