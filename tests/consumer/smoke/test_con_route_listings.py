@@ -26,6 +26,12 @@ def _slug(href):
     return urlparse(href).path.rstrip("/").rsplit("/", 1)[-1]
 
 
+def _is_test_data(slug):
+    # Provider tests publish zz-auto-* records and delete them minutes later, so one can
+    # be on the page and not in the API (or the reverse) depending on timing.
+    return slug.startswith("zz-auto-")
+
+
 @pytest.mark.parametrize("kind,path", [("dataset", "datasets"), ("usecase", "usecases"), ("collaborative", "collaboratives")])
 def test_con_route_listing_matches_the_search_api(driver, kind, path):
     resp = requests.get(f"{API_BASE_URL}/api/search/{kind}/", params={"size": 1000}, timeout=30)
@@ -44,11 +50,28 @@ def test_con_route_listing_matches_the_search_api(driver, kind, path):
     )
     cards = page.result_hrefs(path)
     assert cards, f"{url} shows no {kind} cards though the API has {api['total']}"
-    unknown = sorted(h for h in cards if _slug(h) not in by_key)
+    unknown = sorted(h for h in cards if _slug(h) not in by_key and not _is_test_data(_slug(h)))
     assert not unknown, f"{url} links {kind}s the search API does not list as published: {unknown}"
 
     page.open_first_result(path)
+    if _is_test_data(_slug(driver.current_url)) and _slug(driver.current_url) not in by_key:
+        return  # a provider test's record, published after the API was read
     record = by_key[_slug(driver.current_url)] if _slug(driver.current_url) in by_key else None
     assert record, f"the first {kind} card on {url} opened {driver.current_url}, which the API does not list"
     title = record["title"].strip()
     assert page.shows(title, timeout=30), f"{driver.current_url} ({kind} {record['id']}) does not show its title {title!r}"
+
+
+def test_con_route_datasets_listing_opens_newest_first(driver):
+    """DataSpace#395: /datasets opens sorted newest first, the search API's recent/desc order."""
+    resp = requests.get(f"{API_BASE_URL}/api/search/dataset/", params={"sort": "recent", "order": "desc", "size": 50}, timeout=30)
+    resp.raise_for_status()
+    newest = [r["url_slug"] for r in resp.json()["results"] if r.get("url_slug") and not _is_test_data(r["url_slug"])]
+    if len(newest) < 2:
+        pytest.skip(f"fewer than 2 published datasets on {API_BASE_URL}")
+
+    page = PublishedItemPage(driver, timeout=30).open_listing(BASE_URL, "datasets")
+    shown = [s for s in map(_slug, page.result_hrefs("datasets")) if not _is_test_data(s)]
+    assert len(shown) >= 2, f"{driver.current_url} shows {shown}, not enough datasets to check the order"
+    assert shown == newest[:len(shown)], (
+        f"{driver.current_url} lists {shown}, newest first would be {newest[:len(shown)]}")
