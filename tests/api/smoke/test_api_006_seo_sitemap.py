@@ -34,7 +34,10 @@ EXPECTED_SITEMAP_ENTITIES = [
     "publications",
 ]
 
-EXPECTED_STATIC_PATHS = ["", "/datasets", "/usecases", "/events", "/collaboratives", "/publishers", "/sectors", "/about-us"]
+EXPECTED_STATIC_PATHS = ["", "/datasets", "/usecases", "/events", "/collaboratives", "/publishers", "/publications", "/sectors", "/about-us"]
+# ponytail: prod still serves the list without /publications until DataSpaceFrontend#581
+# (277cc80e) is released; drop this once it is.
+STATIC_PATHS_BEFORE_581 = [p for p in EXPECTED_STATIC_PATHS if p != "/publications"]
 
 PUBLISHERS_QUERY = (
     "query{getPublishers{__typename ... on TypeOrganization{id} ... on TypeUser{id}}}"
@@ -145,12 +148,13 @@ def test_prod_sitemap_legacy_main_redirects_to_index(prod_frontend_client):
 @pytest.mark.api
 @pytest.mark.seo
 def test_prod_sitemap_static_urls_match_expected(prod_frontend_client, frontend_base_url_prod):
-    """prod static.xml must contain exactly the 8 expected static page URLs."""
+    """prod static.xml must contain exactly the expected static page URLs."""
     resp = prod_frontend_client.get("/sitemap/static.xml")
     assert resp.status_code == 200, f"prod static.xml failed ({resp.status_code}): {resp.text}"
     locs = _url_locs(resp.text)
     expected = [f"{frontend_base_url_prod}{path}" for path in EXPECTED_STATIC_PATHS]
-    assert locs == expected, f"prod static.xml URLs mismatch.\nGot:      {locs}\nExpected: {expected}"
+    before_581 = [f"{frontend_base_url_prod}{path}" for path in STATIC_PATHS_BEFORE_581]
+    assert locs in (expected, before_581), f"prod static.xml URLs mismatch.\nGot:      {locs}\nExpected: {expected}"
 
 
 @pytest.mark.api
