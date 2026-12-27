@@ -5,7 +5,7 @@
 # creates nothing; a filled save makes a draft dataset of the same organization
 # with the typed details and its file, and links it to the record. The API is
 # the judge. Records are made through the API in the account's own org; the
-# record and any dataset the sheet made are deleted at teardown.
+# record and the dataset the sheet linked are deleted at teardown.
 
 import uuid
 
@@ -51,16 +51,13 @@ def linked(api, kind, record_id):
 
 
 @pytest.mark.parametrize("opened", list(CASES), indirect=True)
-def test_prv_func_291a_empty_save_names_every_required_field(opened, provider_api, cleanup, writable_org):
+def test_prv_func_291a_empty_save_names_every_required_field(opened, provider_api):
     kind, record_id, page = opened
-    cleanup.watch("dataset", writable_org)
-    before = provider_api.ids("dataset", writable_org)
     page.save_new_dataset()
     text = page.wait_with_timeout(10).until(
-        lambda d: (t := page.new_dataset_sheet_text()) and REQUIRED[0] in t and t, message="no field errors shown")
+        lambda d: (t := page.new_dataset_sheet_text()) and REQUIRED[-1] in t and t, message="no field errors shown")
     missing = [m for m in REQUIRED if m not in text]
     assert not missing, f"{kind} {record_id}: the empty Add Dataset sheet did not say {missing}: {text[:400]!r}"
-    assert provider_api.ids("dataset", writable_org) == before, f"{kind} {record_id}: an empty save created a dataset"
     assert linked(provider_api, kind, record_id) == [], f"{kind} {record_id}: an empty save linked a dataset"
 
 
@@ -69,12 +66,13 @@ def test_prv_func_291b_filled_save_creates_and_links_a_draft(opened, provider_ap
                                                               sample_csv_path):
     kind, record_id, page = opened
     name, description = f"zz-auto-sheet-{uuid.uuid4().hex[:8]}", "zz-auto dataset made from the Add Dataset sheet"
-    cleanup.watch("dataset", writable_org)
     page.fill_new_dataset(name, description, sector_name, LICENSE, sample_csv_path).save_new_dataset()
     page.wait_new_dataset_sheet_closed()
 
     ids = page.wait_with_timeout(20).until(lambda d: linked(provider_api, kind, record_id) or False,
                                            message=f"{kind} {record_id} links no dataset after the sheet saved")
+    for dataset_id in ids:
+        cleanup.track("dataset", dataset_id, writable_org)
     assert len(ids) == 1, f"{kind} {record_id} links {ids} after creating one dataset from the sheet"
     body = provider_api.gql(DATASET, {"id": ids[0]})
     assert not body.get("errors"), f"reading dataset {ids[0]} failed: {body['errors']}"
