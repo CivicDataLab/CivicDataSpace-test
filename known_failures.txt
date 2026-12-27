@@ -20,3 +20,7 @@ tests/provider/functional/test_prv_func_244_chart_field_remove.py::test_prv_func
 tests/consumer/functional/test_con_func_302_published_usecase.py::test_detail_shows_platform_url_status_and_dates  # DataSpaceFrontend#579
 tests/api/smoke/test_api_119_major_version_reads_back.py::test_major_versions_read_back_and_agree  # DataSpaceBackend#362 (fix is DataSpaceBackend#370, open)
 tests/api/smoke/test_api_131_search_cache_after_delete.py::test_api_131b_deleting_drops_it_from_a_cached_search  # DataSpaceBackend#396
+tests/api/smoke/test_api_171_published_record_is_frozen.py::test_api_171_published_record_refuses_changes[usecase-remove-partner]  # backend: remove partner/supporter has no draft-status check, applies to a published record (no card yet)
+tests/api/smoke/test_api_171_published_record_is_frozen.py::test_api_171_published_record_refuses_changes[usecase-remove-supporter]  # backend: remove partner/supporter has no draft-status check, applies to a published record (no card yet)
+tests/api/smoke/test_api_171_published_record_is_frozen.py::test_api_171_published_record_refuses_changes[collaborative-remove-partner]  # backend: remove partner/supporter has no draft-status check, applies to a published record (no card yet)
+tests/api/smoke/test_api_171_published_record_is_frozen.py::test_api_171_published_record_refuses_changes[collaborative-remove-supporter]  # backend: remove partner/supporter has no draft-status check, applies to a published record (no card yet)
