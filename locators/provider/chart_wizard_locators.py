@@ -21,3 +21,8 @@ class ChartWizardLocators:
     CHART_NAME_INPUT = (By.XPATH, "//input[@name='reviewChartName']")
     PUBLISH_BUTTON = (By.XPATH, "//main//button[starts-with(normalize-space(),'Publish')]")
     PUBLISHED_TOAST = (By.XPATH, "//*[normalize-space(text())='Chart published']")
+
+    # Upload Image (Build step): the chart image dropzone is the step's only file input.
+    CHART_IMAGE_INPUT = (By.XPATH, "//main//input[@type='file']")
+    CHART_IMAGE_NAME = "//main//*[normalize-space(text())='{name}']"
+    IMAGE_PUBLISHED_TOAST = (By.XPATH, "//*[normalize-space(text())='Chart image published']")
