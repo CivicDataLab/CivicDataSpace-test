@@ -21,3 +21,4 @@ tests/consumer/functional/test_con_func_302_published_usecase.py::test_detail_sh
 tests/api/smoke/test_api_119_major_version_reads_back.py::test_major_versions_read_back_and_agree  # DataSpaceBackend#362 (fix is DataSpaceBackend#370, open)
 tests/api/smoke/test_api_131_search_cache_after_delete.py::test_api_131b_deleting_drops_it_from_a_cached_search  # DataSpaceBackend#396
 tests/api/smoke/test_api_161_dataset_parts_cross_dataset_and_viewer.py::test_api_161c_unknown_column_refusal_is_readable  # no card yet: editResourceChart's activity tracker reads result.id on the OperationInfo refusal, so the client gets "'OperationInfo' object has no attribute 'id'"
+tests/provider/functional/test_prv_func_260_wizard_focus_first_error.py::test_prv_func_260b_second_failed_continue_focuses_the_first_error[dataset-metadata-Sector]  # DataSpaceFrontend#583 focus runs only when showErrors first turns on; a second failed Continue leaves focus off the field (no card yet)
