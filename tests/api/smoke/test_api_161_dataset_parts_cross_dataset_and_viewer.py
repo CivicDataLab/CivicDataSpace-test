@@ -107,3 +107,32 @@ def test_api_161_change_needs_edit_rights_on_every_dataset_touched(drafts, case)
     messages = " ".join(e["message"] for e in body.get("errors") or [])
     assert "permission" in messages, f"{case} by account {caller} was not refused: {body}"
     assert _views(a, f) == before, f"{case} was refused but changed a draft"
+
+
+
+COLUMNS = "query($r: UUID!){ resourceById(resourceId:$r){ schema { id } } }"
+MAPPING = "query($c: UUID!){ resourceChart(chartDetailsId:$c){ chartOptions { xAxisColumn { id } } } }"
+EDIT_WITH_MESSAGES = EDIT.replace("__typename", "__typename ... on OperationInfo { messages { message } }")
+
+
+@pytest.fixture
+def foreign_column_mapped(drafts):
+    """The owner maps its own chart, on its own file, to a column of the foreign file: (response, column, mapping now)."""
+    a, f = drafts
+    column = data(_api(FOREIGN).gql(COLUMNS, {"r": f["resource"]}), "resourceById", f["resource"])["schema"][0]["id"]
+    body = _api(OWNER).gql(EDIT_WITH_MESSAGES, {"i": {"chartId": a["chart"], "resource": a["resource"], "type": "BAR",
+                                                      "options": {"xAxisColumn": column}}})
+    mapped = data(_api(OWNER).gql(MAPPING, {"c": a["chart"]}), "resourceChart", a["chart"])["chartOptions"]
+    return body, column, mapped
+
+
+def test_api_161b_chart_cannot_map_a_column_of_another_file(foreign_column_mapped):
+    body, column, mapped = foreign_column_mapped
+    assert body.get("errors") or "messages" in str(body), f"a chart took a column of another dataset's file: {body}"
+    assert column not in str(mapped), f"the chart kept a column of another dataset's file: {mapped}"
+
+
+def test_api_161c_unknown_column_refusal_is_readable(foreign_column_mapped):
+    """The refusal says the column does not exist, not an internal error about OperationInfo."""
+    body, _, _ = foreign_column_mapped
+    assert "does not exist" in str(body), f"the refusal is not readable: {body}"
