@@ -24,3 +24,4 @@ tests/provider/functional/test_prv_func_310_missing_record_routes.py::test_prv_f
 tests/provider/functional/test_prv_func_310_missing_record_routes.py::test_prv_func_310_missing_record_is_reported_not_edited[publication-publish]  # no card yet: same
 tests/provider/functional/test_prv_func_310_missing_record_routes.py::test_prv_func_310_missing_record_is_reported_not_edited[event-details]  # no card yet: same (event preview already says "Could not load this event.")
 tests/provider/functional/test_prv_func_310_missing_record_routes.py::test_prv_func_310_missing_record_is_reported_not_edited[aimodel-details]  # no card yet: same
+tests/provider/functional/test_prv_func_311_manage_route.py::test_prv_func_311_manage_does_not_end_on_not_found  # no card yet: /manage redirects to the removed /manage/usecases
