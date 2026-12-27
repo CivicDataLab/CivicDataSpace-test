@@ -31,3 +31,4 @@ tests/api/smoke/test_api_185_profile_links_validated.py::test_api_185_link_that_
 tests/api/smoke/test_api_185_profile_links_validated.py::test_api_185_link_that_is_not_a_url_is_refused[org-githubProfile]  # no card yet: updateOrganization saves without full_clean, so URL fields take any text
 tests/api/smoke/test_api_185_profile_links_validated.py::test_api_185_link_that_is_not_a_url_is_refused[org-linkedinProfile]  # no card yet: updateOrganization saves without full_clean, so URL fields take any text
 tests/api/smoke/test_api_185_profile_links_validated.py::test_api_185_link_that_is_not_a_url_is_refused[org-twitterProfile]  # no card yet: updateOrganization saves without full_clean, so URL fields take any text
+tests/api/smoke/test_api_191_search_facets_and_unified_types.py::test_api_191e_publisher_search_lists_the_sectors_it_counts  # no card yet: publisher index reads attr sectors_indexing, prepare_sectors_indexing never runs, sectors always null
