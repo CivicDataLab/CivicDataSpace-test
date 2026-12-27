@@ -130,3 +130,6 @@ class PublishersPage(BasePage):
         )
         self.wait.until(EC.element_to_be_clickable(link_locator)).click()
         return self
+    def publisher_hrefs(self, view: str) -> list:
+        """The card links on the 'all', 'org' or 'ind' tab, in page order."""
+        return [a.get_attribute("href") for a in self.list_publishers(view)]
