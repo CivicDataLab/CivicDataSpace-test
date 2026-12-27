@@ -2,9 +2,11 @@
 #
 # A published use case or collaborative is changed only by unpublishing it first:
 # every edit, metadata and link mutation must refuse it with "not in draft status"
-# and leave it as it was. func_003 checks updateUseCase alone; this is every
-# mutation the editor uses, for both kinds, called by the owner (account 4, admin
-# of test_org_4), so a refusal can only come from the status check.
+# and leave it as it was. func_003 checks updateUseCase alone; this covers the
+# edit, metadata, contributor, dataset, partner/supporter and list-replace
+# mutations (plus updateCollaborativeUseCases) for both kinds, called by the owner
+# (account 4, admin of test_org_4), so a refusal can only come from the status
+# check. Not covered: add/remove of a single publication or use case.
 #
 # One record per kind, with a contributor, a dataset, a partner and a supporter
 # linked while it was a draft, so each removal aims at something really linked
@@ -38,6 +40,7 @@ ATTEMPTS = {
     "remove-dataset": ("removeDatasetFrom{S}", "datasetId", "UUID!", "dataset"),
     "update-datasets": ("update{L}Datasets", "datasetIds", "[UUID!]!", "none"),
     "update-publications": ("update{L}Publications", "publicationIds", "[UUID!]!", "none"),
+    "update-use-cases": ("updateCollaborativeUseCases", "useCaseIds", "[String!]!", "none"),  # collaborative only
     "add-partner": ("addPartnerOrganizationTo{S}", "organizationId", "ID!", "supporter"),
     "remove-partner": ("removePartnerOrganizationFrom{S}", "organizationId", "ID!", "partner"),
     "add-supporter": ("addSupportingOrganizationTo{S}", "organizationId", "ID!", "partner"),
@@ -114,7 +117,8 @@ def state(owner, kind, record_id):
 NAMES = ["update", "metadata", *ATTEMPTS, "update-organizations"]
 
 
-@pytest.mark.parametrize("kind,name", [pytest.param(k, n, id=f"{k}-{n}") for k in KINDS for n in NAMES])
+@pytest.mark.parametrize("kind,name", [pytest.param(k, n, id=f"{k}-{n}") for k in KINDS for n in NAMES
+                                       if not (k == "usecase" and n == "update-use-cases")])
 def test_api_171_published_record_refuses_changes(owner, published, kind, name):
     record_id, values = published(kind)
     before = state(owner, kind, record_id)
