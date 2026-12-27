@@ -26,3 +26,4 @@ class CreatePublicationLocators:
     TOAST = "//*[normalize-space(text())='{text}']"  # toasts render outside <main>
     FILES_COUNT = (By.XPATH, "//main//*[starts-with(normalize-space(),'Files (')]")
     EXTERNAL_LINK_INPUT = (By.XPATH, "//input[@name='externalSourceLink']")
+    TOAST_CONTAINING = "//*[contains(normalize-space(text()), '{text}')]"
