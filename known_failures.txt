@@ -36,3 +36,7 @@ tests/api/smoke/test_api_192_search_param_handling.py::test_api_192b_repeated_fi
 tests/api/smoke/test_api_191_search_facets_and_unified_types.py::test_api_191e_publisher_search_lists_the_sectors_it_counts  # no card yet: publisher index reads attr sectors_indexing, prepare_sectors_indexing never runs, sectors always null
 tests/api/smoke/test_api_195_trending_datasets.py::test_api_195b_highest_trending_score_first  # no card yet: parent search view's default alphabetical sort replaces the trending sort
 tests/api/smoke/test_api_195_trending_datasets.py::test_api_195c_limit_caps_the_list  # no card yet: `limit` is read as a metadata filter, returns no datasets
+tests/api/smoke/test_api_196_unknown_public_slug_is_404.py::test_api_196a_unknown_slug_is_404[sectors]  # no card yet: unknown sector slug answers 200 (soft 404)
+tests/api/smoke/test_api_196_unknown_public_slug_is_404.py::test_api_196a_unknown_slug_is_404[publishers]  # no card yet: unknown publisher slug answers 200 (soft 404)
+tests/api/smoke/test_api_196_unknown_public_slug_is_404.py::test_api_196a_unknown_slug_is_404[publishers/organization]  # no card yet: unknown organization slug answers 200 (soft 404)
+tests/api/smoke/test_api_196_unknown_public_slug_is_404.py::test_api_196b_unknown_sector_title_is_not_undefined  # no card yet: unknown sector page is titled "undefined | Sector Data"
