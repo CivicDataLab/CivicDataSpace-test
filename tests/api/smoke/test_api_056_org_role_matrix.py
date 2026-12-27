@@ -42,6 +42,8 @@ UPDATE = {
                 lambda rid, title: {"i": {"id": int(rid), "displayName": title}}),
     "publication": ("mutation($i: UpdatePublicationInput!){ updatePublication(input:$i){ success } }",
                     lambda rid, title: {"i": {"id": rid, "title": title}}),
+    "event": ("mutation($i: UpdateEventInput!){ updateEvent(input:$i){ success } }",
+              lambda rid, title: {"i": {"id": rid, "name": title}}),
 }
 
 
@@ -96,7 +98,7 @@ def test_api_056_org_role_matrix(accounts, kind, role, action):
             query, variables = UPDATE[kind]
             caller.gql(query, variables(made[0], renamed), caller._owner(org))
             rows = admin.listing(kind, org)["data"]
-            allowed = any(str(r["id"]) == made[0] and (r.get("title") or r.get("displayName")) == renamed for r in rows)
+            allowed = any(str(r["id"]) == made[0] and (r.get("title") or r.get("displayName") or r.get("name")) == renamed for r in rows)
         elif action == "delete":
             allowed = caller.delete(kind, made[0], org) is None
         else:
