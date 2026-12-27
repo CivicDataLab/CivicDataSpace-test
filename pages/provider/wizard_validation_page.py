@@ -147,28 +147,3 @@ class WizardValidationPage(EditorWizardPage):
             pass
         return state
 
-    def press_continue_with_keyboard(self, first_message: str, attempts: int = 3) -> "WizardValidationPage":
-        """Keyboard user's Continue: focus the button, press Enter, wait for `first_message`.
-
-        A mouse click from Selenium lands while the headless window is not focused, and
-        Chrome then hands focus back to <body>, which hides where the page moved focus.
-        Enter is retried because a press before hydration does nothing.
-        """
-        import time
-
-        from selenium.webdriver.common.keys import Keys
-
-        # ponytail: fixed settle. Pressed straight after the step renders, the errors show
-        # but focus stays on Continue (the page's focus timer runs before they render);
-        # replace with a readiness signal if the step ever exposes one.
-        time.sleep(2)
-        for _ in range(attempts):
-            button = self.wait.until(EC.element_to_be_clickable(W.CONTINUE_BUTTON))
-            self.driver.execute_script("arguments[0].focus()", button)
-            button.send_keys(Keys.ENTER)
-            try:
-                WebDriverWait(self.driver, 10).until(lambda d: self.message_box(first_message) is not None)
-                return self
-            except TimeoutException:
-                pass
-        raise AssertionError(f"No {first_message!r} message after pressing Enter on Continue {attempts} times")
