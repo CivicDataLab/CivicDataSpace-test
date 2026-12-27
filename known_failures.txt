@@ -23,3 +23,5 @@ tests/api/smoke/test_api_131_search_cache_after_delete.py::test_api_131b_deletin
 tests/api/smoke/test_api_192_search_param_handling.py::test_api_192a_unknown_sort_order_is_not_a_server_error  # no card yet: unknown `order` goes straight to Elasticsearch, search answers 500
 tests/api/smoke/test_api_192_search_param_handling.py::test_api_192b_repeated_filter_means_either_value  # no card yet: search cache key keeps only the last value of a repeated filter
 tests/api/smoke/test_api_191_search_facets_and_unified_types.py::test_api_191e_publisher_search_lists_the_sectors_it_counts  # no card yet: publisher index reads attr sectors_indexing, prepare_sectors_indexing never runs, sectors always null
+tests/api/smoke/test_api_195_trending_datasets.py::test_api_195b_highest_trending_score_first  # no card yet: parent search view's default alphabetical sort replaces the trending sort
+tests/api/smoke/test_api_195_trending_datasets.py::test_api_195c_limit_caps_the_list  # no card yet: `limit` is read as a metadata filter, returns no datasets
