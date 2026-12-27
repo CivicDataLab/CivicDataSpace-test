@@ -117,3 +117,58 @@ class WizardValidationPage(EditorWizardPage):
         except TimeoutException:
             pass
         return orphans
+
+    def first_error_focus(self, timeout: int = 5) -> dict:
+        """The first visible field error, and whether keyboard focus came to rest on its control (or inside it).
+
+        The control is the one whose aria-describedby names the error, else the element
+        whose id is the error's id without '-error'. 'active' describes what holds focus.
+        """
+        js = """
+        var err = Array.from(document.querySelectorAll('main [id$="-error"]')).find(function (e) {
+          return e.offsetParent !== null && e.textContent.trim(); });
+        if (!err) return null;
+        var field = Array.from(document.querySelectorAll('[aria-describedby]')).find(function (c) {
+          return (c.getAttribute('aria-describedby') || '').split(/\\s+/).indexOf(err.id) >= 0; })
+          || document.getElementById(err.id.replace(/-error$/, ''));
+        var a = document.activeElement;
+        return {error: err.textContent.trim(), focused: !!field && !!a && (field === a || field.contains(a)),
+                active: a ? a.tagName + (a.id ? '#' + a.id : '') + ' ' + (a.getAttribute('aria-label') || '') : null};
+        """
+        state = {}
+
+        def focused(d):
+            state.update(d.execute_script(js) or {})
+            return state.get("focused")
+
+        try:
+            WebDriverWait(self.driver, timeout, poll_frequency=0.2).until(focused)
+        except TimeoutException:
+            pass
+        return state
+
+    def press_continue_with_keyboard(self, first_message: str, attempts: int = 3) -> "WizardValidationPage":
+        """Keyboard user's Continue: focus the button, press Enter, wait for `first_message`.
+
+        A mouse click from Selenium lands while the headless window is not focused, and
+        Chrome then hands focus back to <body>, which hides where the page moved focus.
+        Enter is retried because a press before hydration does nothing.
+        """
+        import time
+
+        from selenium.webdriver.common.keys import Keys
+
+        # ponytail: fixed settle. Pressed straight after the step renders, the errors show
+        # but focus stays on Continue (the page's focus timer runs before they render);
+        # replace with a readiness signal if the step ever exposes one.
+        time.sleep(2)
+        for _ in range(attempts):
+            button = self.wait.until(EC.element_to_be_clickable(W.CONTINUE_BUTTON))
+            self.driver.execute_script("arguments[0].focus()", button)
+            button.send_keys(Keys.ENTER)
+            try:
+                WebDriverWait(self.driver, 10).until(lambda d: self.message_box(first_message) is not None)
+                return self
+            except TimeoutException:
+                pass
+        raise AssertionError(f"No {first_message!r} message after pressing Enter on Continue {attempts} times")
