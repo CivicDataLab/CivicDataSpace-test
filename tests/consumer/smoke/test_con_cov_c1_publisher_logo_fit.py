@@ -10,6 +10,7 @@ import os
 import pytest
 
 from pages.consumer.dataset_detail_page import DatasetDetailPage
+from utils.dataset_api import HEAVY_TIMEOUT
 from utils.usecase_api import gql
 
 pytestmark = [pytest.mark.smoke, pytest.mark.pending_pr("DataSpaceFrontend#598")]
@@ -26,7 +27,7 @@ def with_image():
     if not api:
         pytest.skip("API_BASE_URL not set: cannot pick datasets")
     picked = {}
-    for d in gql(api, QUERY)["datasets"]:
+    for d in gql(api, QUERY, timeout=HEAVY_TIMEOUT)["datasets"]:
         kind = "person" if d["isIndividualDataset"] else "organization"
         image = (d["user"] or {}).get("profilePicture") if kind == "person" else (d["organization"] or {}).get("logo")
         if d["status"] == "PUBLISHED" and (image or {}).get("url"):
