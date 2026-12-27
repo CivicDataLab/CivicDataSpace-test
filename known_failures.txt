@@ -20,4 +20,6 @@ tests/provider/functional/test_prv_func_244_chart_field_remove.py::test_prv_func
 tests/consumer/functional/test_con_func_302_published_usecase.py::test_detail_shows_platform_url_status_and_dates  # DataSpaceFrontend#579
 tests/api/smoke/test_api_119_major_version_reads_back.py::test_major_versions_read_back_and_agree  # DataSpaceBackend#362 (fix is DataSpaceBackend#370, open)
 tests/api/smoke/test_api_131_search_cache_after_delete.py::test_api_131b_deleting_drops_it_from_a_cached_search  # DataSpaceBackend#396
+tests/api/smoke/test_api_192_search_param_handling.py::test_api_192a_unknown_sort_order_is_not_a_server_error  # no card yet: unknown `order` goes straight to Elasticsearch, search answers 500
+tests/api/smoke/test_api_192_search_param_handling.py::test_api_192b_repeated_filter_means_either_value  # no card yet: search cache key keeps only the last value of a repeated filter
 tests/api/smoke/test_api_191_search_facets_and_unified_types.py::test_api_191e_publisher_search_lists_the_sectors_it_counts  # no card yet: publisher index reads attr sectors_indexing, prepare_sectors_indexing never runs, sectors always null
