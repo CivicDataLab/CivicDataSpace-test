@@ -133,3 +133,12 @@ class CreatePublicationPage(EditorWizardPage):
     def enter_external_link(self, url: str):
         self.clear_and_type(L.EXTERNAL_LINK_INPUT, url)
         return self
+
+    def type_resource_name(self, name: str):
+        """Type a new name and leave the field, which starts a save, without waiting for the save to succeed."""
+        self.clear_and_type(L.RESOURCE_NAME_INPUT, name)
+        self.find(L.RESOURCE_NAME_INPUT).send_keys(Keys.TAB)
+        return self
+
+    def toast_containing(self, text: str, timeout: int = 20) -> bool:
+        return self.is_visible((By.XPATH, L.TOAST_CONTAINING.format(text=text)), timeout=timeout)
