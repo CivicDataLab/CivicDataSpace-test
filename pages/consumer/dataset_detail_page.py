@@ -129,3 +129,7 @@ class DatasetDetailPage(BasePage):
 
     def has_nothing_connected_notice(self):
         return self.find(L.NOTHING_CONNECTED).is_displayed()
+
+    def publisher_image_fit(self):
+        """The cover publisher image's computed object-fit, once it is on the page."""
+        return self.driver.execute_script("return getComputedStyle(arguments[0]).objectFit", self.find(L.PUBLISHER_IMG))
