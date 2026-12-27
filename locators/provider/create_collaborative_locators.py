@@ -20,3 +20,5 @@ class CreateCollaborativeLocators:
     SDG_GOALS_CHIPS = (By.XPATH, W.FIELD_CHIPS.format(label="SDG Goals"))
     TAG_CHIPS = (By.XPATH, W.FIELD_CHIPS.format(label="Tags"))
     GEOGRAPHY_CHIPS = (By.XPATH, W.FIELD_CHIPS.format(label="Geography"))
+
+    CREATE_NEW_USECASE = (By.XPATH, "//button[normalize-space()='+ Create New Use Case']")
