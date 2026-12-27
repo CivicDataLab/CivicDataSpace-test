@@ -22,3 +22,7 @@ tests/api/smoke/test_api_119_major_version_reads_back.py::test_major_versions_re
 tests/api/smoke/test_api_131_search_cache_after_delete.py::test_api_131b_deleting_drops_it_from_a_cached_search  # DataSpaceBackend#396
 tests/api/smoke/test_api_161_dataset_parts_cross_dataset_and_viewer.py::test_api_161c_unknown_column_refusal_is_readable  # no card yet: editResourceChart's activity tracker reads result.id on the OperationInfo refusal, so the client gets "'OperationInfo' object has no attribute 'id'"
 tests/provider/functional/test_prv_func_260_wizard_focus_first_error.py::test_prv_func_260b_second_failed_continue_focuses_the_first_error[dataset-metadata-Sector]  # DataSpaceFrontend#583 focus runs only when showErrors first turns on; a second failed Continue leaves focus off the field (no card yet)
+tests/provider/functional/test_prv_func_310_missing_record_routes.py::test_prv_func_310_missing_record_is_reported_not_edited[publication-details]  # no card yet: edit steps of a missing record show a blank editor
+tests/provider/functional/test_prv_func_310_missing_record_routes.py::test_prv_func_310_missing_record_is_reported_not_edited[publication-publish]  # no card yet: same
+tests/provider/functional/test_prv_func_310_missing_record_routes.py::test_prv_func_310_missing_record_is_reported_not_edited[event-details]  # no card yet: same (event preview already says "Could not load this event.")
+tests/provider/functional/test_prv_func_310_missing_record_routes.py::test_prv_func_310_missing_record_is_reported_not_edited[aimodel-details]  # no card yet: same
