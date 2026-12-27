@@ -10,3 +10,6 @@ class SectorDetailLocators:
     SECTOR_CARDS = (By.XPATH, "//main//a[contains(@href,'/sectors/')]")
     SECTOR_CARD = "//main//a[contains(@href,'/sectors/{slug}?') or substring-after(@href,'/sectors/')='{slug}']"
     DATASET_LINKS = (By.XPATH, "//main//a[contains(@href,'/datasets/')]")
+    SEARCH_INPUT = (By.XPATH, "//main//input[@type='text']")
+    SORT_TRIGGER = (By.XPATH, "//main//button[@role='combobox']")
+    SORT_OPTION = "//*[@role='option'][normalize-space()='{label}']"
