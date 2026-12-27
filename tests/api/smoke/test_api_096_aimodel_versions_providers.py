@@ -3,7 +3,7 @@
 # AI model versions and providers: publishAiModelVersion, deleteAiModelVersion,
 # setPrimaryProvider and deleteVersionProvider. Each change reads back through
 # getAiModel, and someone with no role in the model's organization cannot make
-# any of them.
+# any of them, nor create or edit a version or provider.
 #
 # The owner (account 5) builds a draft model in its organization with two
 # versions and two providers (pointing at example.org); it is deleted at
@@ -18,7 +18,7 @@ from tests.api.aimodel_files import (ORG, OUTSIDER, OWNER, account, anonymous, d
 pytestmark = [pytest.mark.api, pytest.mark.smoke]
 
 READ = ("query($m: Int!){ getAiModel(modelId:$m){ id status versions { id version status isLatest publishedAt "
-        "providers { id isPrimary } primaryProvider { id } } } }")
+        "providers { id isPrimary apiEndpointUrl } primaryProvider { id } } } }")
 RESULT = "success errors { nonFieldErrors } data { id }"
 NEW_VERSION = "mutation($i: CreateAIModelVersionInput!){ createAiModelVersion(input:$i){ %s } }" % RESULT
 NEW_PROVIDER = "mutation($i: CreateVersionProviderInput!){ createVersionProvider(input:$i){ %s } }" % RESULT
@@ -26,6 +26,8 @@ PUBLISH = "mutation($v: Int!){ publishAiModelVersion(versionId:$v){ %s } }" % RE
 DELETE_VERSION = "mutation($v: Int!){ deleteAiModelVersion(versionId:$v){ success errors { nonFieldErrors } data } }"
 SET_PRIMARY = "mutation($p: Int!){ setPrimaryProvider(providerId:$p){ %s } }" % RESULT
 DELETE_PROVIDER = "mutation($p: Int!){ deleteVersionProvider(providerId:$p){ success errors { nonFieldErrors } data } }"
+UPDATE_VERSION = "mutation($i: UpdateAIModelVersionInput!){ updateAiModelVersion(input:$i){ %s } }" % RESULT
+UPDATE_PROVIDER = "mutation($i: UpdateVersionProviderInput!){ updateVersionProvider(input:$i){ %s } }" % RESULT
 
 
 @pytest.fixture(scope="module")
@@ -115,6 +117,11 @@ WRITES = {
     "deleteAiModelVersion": (DELETE_VERSION, lambda p: {"v": p["v2"]}),
     "setPrimaryProvider": (SET_PRIMARY, lambda p: {"p": p["non_primary"]}),
     "deleteVersionProvider": (DELETE_PROVIDER, lambda p: {"p": p["a"]}),
+    "createAiModelVersion": (NEW_VERSION, lambda p: {"i": {"modelId": p["model"], "version": "8.0"}}),
+    "updateAiModelVersion": (UPDATE_VERSION, lambda p: {"i": {"id": p["v1"], "version": "8.1"}}),
+    "createVersionProvider": (NEW_PROVIDER, lambda p: {"i": {"versionId": p["v1"], "provider": "CUSTOM", "apiAuthType": "NONE",
+                                                             "isPrimary": False, "apiEndpointUrl": "https://example.org/zz-outsider"}}),
+    "updateVersionProvider": (UPDATE_PROVIDER, lambda p: {"i": {"id": p["a"], "apiEndpointUrl": "https://example.org/zz-outsider"}}),
 }
 
 
