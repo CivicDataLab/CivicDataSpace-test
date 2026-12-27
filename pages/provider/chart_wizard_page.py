@@ -93,3 +93,23 @@ class ChartWizardPage(EditorWizardPage):
 
     def chart_name(self) -> str:
         return self.wait.until(EC.presence_of_element_located(L.CHART_NAME_INPUT)).get_attribute("value")
+
+    def upload_chart_image(self, path: str):
+        """Choose Upload Image and drop the file at absolute `path` into its dropzone; waits until it is listed."""
+        name = path.rsplit("/", 1)[-1]
+        self.click_until(
+            (By.XPATH, L.CHART_TYPE_CARD.format(label="Upload Image")), EC.presence_of_element_located(L.CHART_IMAGE_INPUT),
+            message="Choosing 'Upload Image' never showed the image dropzone",
+        )
+        self.driver.find_element(*L.CHART_IMAGE_INPUT).send_keys(path)
+        self.wait.until(EC.visibility_of_element_located((By.XPATH, L.CHART_IMAGE_NAME.format(name=name))),
+                        message=f"{name} was not listed after the upload")
+        return self
+
+    def publish_image(self):
+        """Press Publish on an image chart's Review step and wait for 'Chart image published'."""
+        self.click_until(
+            L.PUBLISH_BUTTON, EC.visibility_of_element_located(L.IMAGE_PUBLISHED_TOAST),
+            message="Publishing the chart image never confirmed with 'Chart image published'",
+        )
+        return self
