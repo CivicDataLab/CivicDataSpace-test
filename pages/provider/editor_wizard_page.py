@@ -504,3 +504,32 @@ class EditorWizardPage(BasePage):
     def relationship(self, title: str) -> str:
         return self.wait.until(EC.visibility_of_element_located(
             (By.XPATH, W.RELATIONSHIP_SELECT.format(title=title)))).text.strip()
+
+    # ─── "+ Create New Dataset" sheet ───────────────────────────────────────────
+
+    def open_new_dataset_sheet(self):
+        self.click_until(W.NEW_DATASET_BUTTON, EC.visibility_of_element_located(W.NEW_DATASET_SAVE),
+                         message="'+ Create New Dataset' never opened the Add Dataset sheet")
+        return self
+
+    def fill_new_dataset(self, name: str, description: str, sector: str, license_text: str, path_to_file: str):
+        self.find(W.NEW_DATASET_NAME).send_keys(name)
+        self.find(W.NEW_DATASET_DESCRIPTION).send_keys(description)
+        self.select_combobox_option((By.XPATH, W.FIELD_INPUT.format(label="Sector")), sector)
+        self.find(W.NEW_DATASET_DETAILS).click()  # the option list stays open after Escape; a click outside closes it
+        self.js_click((By.XPATH, W.NEW_DATASET_ACCESS.format(text="Open Access")))
+        self.choose_select_option((By.XPATH, W.SELECT_BY_LABEL.format(label="License")), license_text)
+        self.find(W.NEW_DATASET_FILE).send_keys(os.path.abspath(path_to_file))
+        return self
+
+    def save_new_dataset(self):
+        self.js_click(W.NEW_DATASET_SAVE)
+        return self
+
+    def new_dataset_sheet_text(self) -> str:
+        return self.find(W.NEW_DATASET_SHEET).text
+
+    def wait_new_dataset_sheet_closed(self, timeout: int = 60):
+        self.wait_with_timeout(timeout).until(EC.invisibility_of_element_located(W.NEW_DATASET_SAVE),
+                                              message="The Add Dataset sheet stayed open after saving")
+        return self

@@ -65,3 +65,13 @@ class EditorWizardLocators:
     RELATIONSHIP_SELECT = ("//section[.//h3[starts-with(normalize-space(),'People & Organisations')]]"
                            "//div[contains(@class,'entity-row-picker') and contains(concat(@class,' '),'__card ')]"
                            "[.//p[normalize-space()='{title}']]//button[@role='combobox']")
+
+    # "+ Create New Dataset" sheet (use case Connect, collaborative Content): makes a draft dataset and links it.
+    NEW_DATASET_BUTTON = (By.XPATH, "//button[normalize-space()='+ Create New Dataset']")
+    NEW_DATASET_SHEET = (By.XPATH, "//div[@role='dialog'][.//h2[normalize-space()='Add Dataset']]")
+    NEW_DATASET_DETAILS = (By.XPATH, "//div[@role='dialog']//*[normalize-space(text())='Dataset Details']")
+    NEW_DATASET_NAME = (By.XPATH, "//div[@role='dialog']//input[@name='datasetName']")
+    NEW_DATASET_DESCRIPTION = (By.XPATH, "//div[@role='dialog']//textarea[@name='description']")
+    NEW_DATASET_ACCESS = "//div[@role='dialog']//button[@role='radio'][.//*[normalize-space()='{text}'] or normalize-space()='{text}']"
+    NEW_DATASET_FILE = (By.XPATH, "//div[@role='dialog']//input[@type='file']")
+    NEW_DATASET_SAVE = (By.XPATH, "//div[@role='dialog']//button[normalize-space()='Create & Add Dataset']")
