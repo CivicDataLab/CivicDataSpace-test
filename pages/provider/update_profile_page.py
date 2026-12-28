@@ -128,3 +128,11 @@ class UpdateProfilePage(EditorWizardPage):
             message="Change password did not open Keycloak's update-password form",
         )
         return self
+
+    def press_save(self) -> str:
+        """Click "Save changes" and report which toast follows: "saved" or "error"."""
+        L = UpdateProfilePageLocators
+        self.wait_with_timeout(10).until(EC.element_to_be_clickable(L.SAVE_BUTTON)).click()
+        self.wait_with_timeout(20).until(lambda d: d.find_elements(*L.SAVED_TOAST) or d.find_elements(*L.ERROR_TOAST),
+                                         message="No toast after Save changes")
+        return "saved" if self.driver.find_elements(*L.SAVED_TOAST) else "error"
