@@ -533,3 +533,11 @@ class EditorWizardPage(BasePage):
         self.wait_with_timeout(timeout).until(EC.invisibility_of_element_located(W.NEW_DATASET_SAVE),
                                               message="The Add Dataset sheet stayed open after saving")
         return self
+
+    def toast_text(self, containing: str, timeout: int = 15) -> str:
+        """The text of the toast that contains `containing`, or "" when none shows."""
+        try:
+            return self.wait_with_timeout(timeout).until(EC.visibility_of_any_elements_located(
+                (By.XPATH, W.TOAST_CONTAINING.format(text=containing))))[0].text
+        except TimeoutException:
+            return ""
