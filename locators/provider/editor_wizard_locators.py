@@ -75,3 +75,4 @@ class EditorWizardLocators:
     NEW_DATASET_ACCESS = "//div[@role='dialog']//button[@role='radio'][.//*[normalize-space()='{text}'] or normalize-space()='{text}']"
     NEW_DATASET_FILE = (By.XPATH, "//div[@role='dialog']//input[@type='file']")
     NEW_DATASET_SAVE = (By.XPATH, "//div[@role='dialog']//button[normalize-space()='Create & Add Dataset']")
+    TOAST_CONTAINING = "//*[contains(normalize-space(text()),'{text}')]"  # toasts render outside <main>
