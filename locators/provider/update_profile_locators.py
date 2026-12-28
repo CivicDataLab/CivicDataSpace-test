@@ -31,3 +31,4 @@ class UpdateProfilePageLocators:
     CHANGE_PASSWORD_BUTTON = (By.XPATH, '//main//button[normalize-space()="Change password"]')
     # Keycloak's update-password form (kc_action=UPDATE_PASSWORD, DataSpaceFrontend#534).
     KC_NEW_PASSWORD_INPUT = (By.XPATH, '//input[@name="password-new"]')
+    ERROR_TOAST = (By.XPATH, '//*[text()[starts-with(normalize-space(.), "Error")]]')

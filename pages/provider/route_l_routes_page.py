@@ -43,3 +43,13 @@ class RouteLPage(BasePage):
                 f"{self.driver.current_url}: field {name} holds {self.value_of(name, tag)!r}, expected {expected!r}"
             ) from None
         return expected
+
+    def settle(self, url: str, *markers: str, timeout: int = 25) -> str:
+        """Load `url` and return its text once any marker shows (case ignored), or when `timeout` runs out."""
+        self.driver.get(url)
+        text = lambda: self.driver.find_element("tag name", "body").text
+        try:
+            self.wait_with_timeout(timeout).until(lambda d: any(m.lower() in text().lower() for m in markers))
+        except Exception:
+            pass
+        return text()

@@ -47,3 +47,6 @@ class DatasetDetailLocators:
     GROUP_HEADINGS = (By.XPATH, "//div[@id='dataset-tab-panel-connected']//section/h3")
     CARD_LINKS = (By.XPATH, "//div[@id='dataset-tab-panel-connected']//section//a[@href]")
     NOTHING_CONNECTED = (By.XPATH, "//div[@id='dataset-tab-panel-connected']//p[normalize-space()='Nothing is connected yet']")
+
+    # Cover: the publisher's logo or photo, next to the "Publisher" caption
+    PUBLISHER_IMG = (By.XPATH, "//main//span[normalize-space()='Publisher']/ancestor::span[img][1]/img")

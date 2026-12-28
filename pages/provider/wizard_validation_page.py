@@ -117,3 +117,33 @@ class WizardValidationPage(EditorWizardPage):
         except TimeoutException:
             pass
         return orphans
+
+    def first_error_focus(self, timeout: int = 5) -> dict:
+        """The first visible field error, and whether keyboard focus came to rest on its control (or inside it).
+
+        The control is the one whose aria-describedby names the error, else the element
+        whose id is the error's id without '-error'. 'active' describes what holds focus.
+        """
+        js = """
+        var err = Array.from(document.querySelectorAll('main [id$="-error"]')).find(function (e) {
+          return e.offsetParent !== null && e.textContent.trim(); });
+        if (!err) return null;
+        var field = Array.from(document.querySelectorAll('[aria-describedby]')).find(function (c) {
+          return (c.getAttribute('aria-describedby') || '').split(/\\s+/).indexOf(err.id) >= 0; })
+          || document.getElementById(err.id.replace(/-error$/, ''));
+        var a = document.activeElement;
+        return {error: err.textContent.trim(), focused: !!field && !!a && (field === a || field.contains(a)),
+                active: a ? a.tagName + (a.id ? '#' + a.id : '') + ' ' + (a.getAttribute('aria-label') || '') : null};
+        """
+        state = {}
+
+        def focused(d):
+            state.update(d.execute_script(js) or {})
+            return state.get("focused")
+
+        try:
+            WebDriverWait(self.driver, timeout, poll_frequency=0.2).until(focused)
+        except TimeoutException:
+            pass
+        return state
+

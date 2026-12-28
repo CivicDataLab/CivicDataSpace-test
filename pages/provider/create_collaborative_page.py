@@ -1,5 +1,6 @@
 # pages/provider/create_collaborative_page.py
 
+import re
 import sys
 
 from selenium.webdriver import Keys
@@ -65,3 +66,13 @@ class CreateCollaborativePage(EditorWizardPage):
 
     def get_platform_url_validation_message(self) -> str:
         return self.find(L.PLATFORM_URL_INPUT).get_attribute("validationMessage")
+
+    def create_new_usecase(self) -> str:
+        """'+ Create New Use Case' on the Content step; returns the id in the builder URL it opens.
+
+        One attempt only: a repeated click would create a second use case.
+        """
+        found = self.click_until(
+            L.CREATE_NEW_USECASE, lambda d: re.search(r"/usecases/edit/(\d+)/builder", d.current_url),
+            attempts=1, wait_each=45, message="'+ Create New Use Case' never opened a use case builder")
+        return found.group(1)
