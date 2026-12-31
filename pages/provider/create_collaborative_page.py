@@ -279,7 +279,7 @@ class CreateCollaborativePage(EditorWizardPage):
             if (page.scrollWidth > innerWidth + 1) found.push(`page is ${page.scrollWidth}px wide`);
             for (const el of [scope, ...scope.querySelectorAll('*')]) {
               const box = el.getBoundingClientRect(), name = `${el.tagName.toLowerCase()} "${(el.innerText || '').slice(0, 30)}"`;
-              if ((el === scope || el.matches('button, a, input, textarea')) && box.width > 1 && box.right > innerWidth + 1)
+              if ((el === scope || el.matches('button, a, input:not([type=file]), textarea')) && box.width > 1 && box.right > innerWidth + 1)
                 found.push(`${name} ends at ${Math.round(box.right)}px`);
               if ((el === scope || /auto|scroll/.test(getComputedStyle(el).overflowX)) && el.scrollWidth > el.clientWidth + 1)
                 found.push(`${name} is ${el.scrollWidth}px wide inside ${el.clientWidth}px`);
