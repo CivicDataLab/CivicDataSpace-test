@@ -17,6 +17,10 @@ class PublishedItemLocators:
     COVER_BACK = (By.XPATH, "//main//*[self::a or self::button][normalize-space()='Back']")
     RESULT_LINK = "//main//a[contains(@href, '/{path}/')]"
     FIRST_RESULT_LINK = "(//main//a[contains(@href, '/{path}/')])[1]"
+    # A collaborative's "Explore this collaborative": one sub-section per kind it holds.
+    EXPLORE = (By.XPATH, "//section[@id='explore']")
+    EXPLORE_SECTIONS = (By.XPATH, EXPLORE[1] + "//section[@id]")
+    EXPLORE_LINKS = EXPLORE[1] + "//section[@id='{section}']//li//a[@href]"
     # A result card's footer-chip logo that is NOT the sector icon (src always
     # under /Sectors/<name>.svg, both before and after DataSpaceFrontend#583):
     # the publisher (organization or individual) logo, whatever its alt text is.
