@@ -19,7 +19,8 @@ import requests
 
 from tests.api import collaborative_links as links
 
-pytestmark = [pytest.mark.api, pytest.mark.smoke]
+pytestmark = [pytest.mark.api, pytest.mark.smoke,
+              pytest.mark.xdist_group("activity-tracking")]
 
 DATA = Path(__file__).parents[2] / "data"
 UPDATE_ORG = ("mutation($input: OrganizationInputPartial!){ updateOrganization(input: $input){ __typename "
@@ -138,3 +139,13 @@ def test_api_124c_leaving_the_profile_picture_out_keeps_it(owner, picture):
     body = owner.gql(UPDATE_USER, {"input": {"bio": bio or ""}})
     assert not body.get("errors"), f"updateUser without profilePicture failed: {body['errors']}"
     assert me(owner)["profilePicture"], f"account {links.OWNER}: profile picture left out of the update was removed"
+
+
+def test_api_124d_collaborative_can_be_made_with_activity_tracking_on(owner, tracked_org):
+    """Collaborative is missing from the backend's activity registry, so recording the creation fails the request.
+
+    The refused request still stores an empty draft, whose id it does not return: it stays on dev."""
+    body = owner.gql("mutation{ addCollaborative { __typename ... on TypeCollaborative { id } } }", None, tracked_org[1])
+    assert not body.get("errors"), f"creating a collaborative with tracking on failed: {body['errors']}"
+    tracking(owner, False)  # deleting is recorded too
+    links.remove(owner, "collaborative", body["data"]["addCollaborative"]["id"], links.ORG)
