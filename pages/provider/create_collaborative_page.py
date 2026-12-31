@@ -6,6 +6,7 @@ import sys
 
 from selenium.common.exceptions import TimeoutException
 from selenium.webdriver import Keys
+from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from pages.provider.editor_wizard_page import EditorWizardPage
@@ -172,3 +173,116 @@ class CreateCollaborativePage(EditorWizardPage):
             L.CREATE_NEW_USECASE, lambda d: re.search(r"/usecases/edit/(\d+)/builder", d.current_url),
             attempts=1, wait_each=45, message="'+ Create New Use Case' never opened a use case builder")
         return found.group(1)
+
+    # ─── Resources card (DataSpaceFrontend#604) ─────────────────────────────────
+
+    # choice in Add Resource -> title of the drawer it opens
+    DRAWERS = {"Create Dataset": "Add Dataset", "Add Publication": "Add Publication", "Add Event": "Add Event",
+               "Create Use Case": "Create Use Case"}
+
+    def has_group(self, heading: str) -> bool:
+        return bool(self.present_now((By.XPATH, L.GROUP.format(heading=heading))))
+
+    def search_results(self, text: str) -> list[str]:
+        """Titles of the listed results that contain `text`, sorted."""
+        found = self.present_now((By.XPATH, L.RESULT_TITLES.format(text=text)))
+        return sorted(e.text.strip() for e in found if e.is_displayed())
+
+    def wait_for_results(self, text: str, want: list[str], timeout: int = 20) -> list[str]:
+        """The results containing `text` once they are `want`, or as they stand at `timeout`."""
+        try:
+            self.wait_with_timeout(timeout).until(lambda d: self.search_results(text) == sorted(want))
+        except TimeoutException:
+            pass
+        return self.search_results(text)
+
+    def edit_controls(self) -> list[str]:
+        """What the card offers for changing it; empty on a published collaborative."""
+        controls = {"Add Resource": L.ADD_RESOURCE, "search": L.RESOURCE_SEARCH_INPUT, "Remove": L.REMOVE_ANY}
+        return [name for name, locator in controls.items() if self.present_now(locator)]
+
+    def wait_for_drawer(self, title: str):
+        self.wait_with_timeout(20).until(
+            EC.visibility_of_element_located((By.XPATH, L.DRAWER_TITLED.format(title=title))),
+            message=f"The {title!r} drawer never opened")
+        return self
+
+    def open_new(self, choice: str):
+        """Open the form behind a choice of Add Resource, e.g. "Add Event"."""
+        return self.choose_resource(choice).wait_for_drawer(self.DRAWERS[choice])
+
+    def fill_new_publication(self, title: str, description: str, sector: str, geography: str, path_to_file: str):
+        """Date, license and the signed-in user as contributor are already filled in."""
+        self.attach_in_drawer(path_to_file)
+        self.clear_and_type(L.DRAWER_PUBLICATION_TITLE, title)
+        self.clear_and_type(L.DRAWER_PUBLICATION_DESCRIPTION, description)
+        kind = (By.XPATH, W.SELECT_BY_LABEL.format(label="Publication Type"))
+        self.choose_select_option(kind, self.get_select_options(kind)[0])
+        return self.pick_in_drawer("Sector", sector).pick_in_drawer("Geography", geography)
+
+    def drawer_shows(self, messages: list[str], timeout: int = 10) -> list[str]:
+        """Which of `messages` the drawer does not show within `timeout`."""
+        missing = lambda: [m for m in messages if m not in self.drawer_text()]
+        try:
+            self.wait_with_timeout(timeout).until(lambda d: not missing())
+        except TimeoutException:
+            pass
+        return missing()
+
+    # Keyboard only
+    def _press(self, key):
+        ActionChains(self.driver).send_keys(key).perform()
+        return self
+
+    def press_enter(self):
+        return self._press(Keys.ENTER)
+
+    def press_escape(self):
+        return self._press(Keys.ESCAPE)
+
+    def focused_text(self) -> str:
+        """The first line of the focused control, without a leading plus sign."""
+        text = self.driver.execute_script(
+            "const e = document.activeElement; return e === document.body ? '' : (e.innerText || e.getAttribute('aria-label') || '');")
+        return text.strip().split("\n")[0].removeprefix("+").strip()
+
+    def tab_to(self, name: str, limit: int = 80):
+        """Press Tab until the control called `name` has the focus."""
+        for _ in range(limit):
+            if self.focused_text() == name:
+                return self
+            self._press(Keys.TAB)
+        raise AssertionError(f"{limit} presses of Tab never reached {name!r}; the focus is on {self.focused_text()!r}")
+
+    # Phone width
+    def use_phone_width(self, width: int, height: int = 844):
+        """Emulated, because a Chrome window cannot be made this narrow everywhere."""
+        self.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride",
+                                    {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False})
+        self.wait.until(lambda d: d.execute_script("return window.innerWidth") == width,
+                        message=f"The page never became {width}px wide")
+        return self
+
+    def sideways_overflow(self, timeout: int = 5) -> list[str]:
+        """What does not fit the screen's width, once a drawer has slid in; [] when all fits."""
+        try:
+            self.wait_with_timeout(timeout).until(lambda d: not self._sideways_overflow())
+        except TimeoutException:
+            pass
+        return self._sideways_overflow()
+
+    def _sideways_overflow(self) -> list[str]:
+        """The page, a control in the open drawer (or in the card, when none is open), or a part of it that scrolls sideways."""
+        drawers = self.present_now(L.DRAWER)
+        return self.driver.execute_script("""
+            const found = [], scope = arguments[0], page = document.documentElement;
+            if (page.scrollWidth > innerWidth + 1) found.push(`page is ${page.scrollWidth}px wide`);
+            for (const el of [scope, ...scope.querySelectorAll('*')]) {
+              const box = el.getBoundingClientRect(), name = `${el.tagName.toLowerCase()} "${(el.innerText || '').slice(0, 30)}"`;
+              if ((el === scope || el.matches('button, a, input, textarea')) && box.width > 1 && box.right > innerWidth + 1)
+                found.push(`${name} ends at ${Math.round(box.right)}px`);
+              if ((el === scope || /auto|scroll/.test(getComputedStyle(el).overflowX)) && el.scrollWidth > el.clientWidth + 1)
+                found.push(`${name} is ${el.scrollWidth}px wide inside ${el.clientWidth}px`);
+            }
+            return found.slice(0, 5);
+        """, drawers[-1] if drawers else self.find(L.CARD_BOX))
