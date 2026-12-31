@@ -47,13 +47,15 @@ def test_blank_draft_gets_a_generated_title(drafts):
 def test_update_leaves_omitted_fields_alone(owner, drafts):
     """Only the fields sent change; the rest keep their values."""
     title = pub.unique_title()
-    data = drafts(title=title, description="first", authors=["A. Author"])
+    me = pub.gql(owner, "{ me { id } }")["data"]["me"]["id"]
+    data = drafts(title=title, description="first", contributorIds=[me])
 
     payload = pub.update(owner, data["id"], description="second")
     assert payload["success"], payload["errors"]
 
-    saved = pub.get(owner, data["id"])["data"]["getPublication"]
-    assert (saved["title"], saved["description"], saved["authors"]) == (title, "second", ["A. Author"])
+    saved = pub.gql(owner, "query($id: UUID!){ getPublication(publicationId:$id){ title description contributors { id } } }",
+                    {"id": data["id"]})["data"]["getPublication"]
+    assert (saved["title"], saved["description"], saved["contributors"]) == (title, "second", [{"id": me}])
 
 
 @pytest.mark.parametrize("fields, field, message", [
@@ -81,7 +83,7 @@ def test_publishing_an_empty_draft_lists_every_missing_field(owner, drafts):
     payload = pub.publish(owner, data["id"])
     assert not payload["success"], payload
     assert set(pub.errors_of(payload)) == {
-        "description", "authors", "publication_date", "resource_type", "sectors", "geographies",
+        "description", "contributors", "publication_date", "resource_type", "sectors", "geographies",
     }, payload["errors"]
     assert pub.get(owner, data["id"])["data"]["getPublication"]["status"] == "DRAFT"
 

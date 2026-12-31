@@ -175,7 +175,8 @@ def test_version_label_over_50_is_refused(graphql_client, model):
 
 @pytest.mark.parametrize("auth,method", AUTH_METHOD, ids=[a for a, _ in AUTH_METHOD])
 def test_auth_type_and_method_round_trip(graphql_client, model, provider, auth, method):
-    assert not _failed(_update_provider(graphql_client, provider, apiAuthType=auth, apiHttpMethod=method))
+    key = f"user:{DUMMY_KEY}" if auth == "BASIC" else DUMMY_KEY  # Basic takes username:password (DataSpaceBackend c2bde2e)
+    assert not _failed(_update_provider(graphql_client, provider, apiAuthType=auth, apiHttpMethod=method, apiKey=key))
     got = _provider(_read_model(graphql_client, model), provider)
     assert (got["apiAuthType"], got["apiHttpMethod"]) == (auth, method)
 
