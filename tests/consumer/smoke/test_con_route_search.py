@@ -30,22 +30,30 @@ def dataset_title():
     return results[0]["title"].strip()
 
 
-def test_con_route_search_from_home_matches_the_search_api(driver, dataset_title):
-    page = SearchPage(driver, timeout=30).search_from_home(BASE_URL, dataset_title)
+def _page_and_api(driver, title):
+    """What /search shows for title and what the API returns for the same query, read back to back."""
+    page = SearchPage(driver, timeout=30).search_from_home(BASE_URL, title)
     url = driver.current_url
     params = dict(parse_qsl(urlparse(url).query))
-    assert params.get("query") == dataset_title, f"Searching {dataset_title!r} from home opened {url}"
-
+    assert params.get("query") == title, f"Searching {title!r} from home opened {url}"
     params.update(size=120, page=1)
     resp = requests.get(f"{API_BASE_URL}/api/search/unified/", params=params, timeout=30)
     resp.raise_for_status()
     api = resp.json()
-    api_types = api.get("aggregations", {}).get("types", {})
+    shown = page.tab_counts()
+    expected = {t: n for t, n in api.get("aggregations", {}).get("types", {}).items() if n}
+    return page, url, api, shown, expected
 
-    counts = page.tab_counts()
+
+def test_con_route_search_from_home_matches_the_search_api(driver, dataset_title):
+    # Tests running alongside publish and unpublish their own records, so a count can change between
+    # the two reads. Read both again; a real mismatch is still there on the third try.
+    for _ in range(3):
+        page, url, api, counts, expected = _page_and_api(driver, dataset_title)
+        shown = {TAB_TYPES[label]: n for label, n in counts.items() if label != "All"}
+        if counts.get("All") == api["total"] and shown == expected:
+            break
     assert counts.get("All") == api["total"], f"{url}: All tab shows {counts.get('All')}, the API has {api['total']}"
-    shown = {TAB_TYPES[label]: n for label, n in counts.items() if label != "All"}
-    expected = {t: n for t, n in api_types.items() if n}
     assert shown == expected, f"{url}: type tabs show {shown}, the API counts {expected}"
 
     hrefs = page.result_hrefs()
