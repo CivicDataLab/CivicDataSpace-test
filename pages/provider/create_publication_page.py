@@ -58,8 +58,11 @@ class CreatePublicationPage(EditorWizardPage):
         """Pick a geography; this wizard lists them by plain name, unlike the others ("India (Asia Pacific)")."""
         return self.select_field_options("Geography", [name])
 
-    def add_contributor(self, name: str):
-        """Search the contributor picker for `name` and add the first match."""
+    def add_contributor(self, name: str, full_name: str = ""):
+        """Search the contributor picker for `name` and add the match listed as `full_name`, or the first one."""
+        result = W.PICKER_RESULT
+        if full_name:
+            result = (result[0], f"{result[1]}[.//*[normalize-space()='{full_name}']]")
         search = self.wait.until(
             EC.element_to_be_clickable((By.XPATH, W.PICKER_SEARCH.format(placeholder="Search contributors...")))
         )
@@ -67,8 +70,8 @@ class CreatePublicationPage(EditorWizardPage):
         search.click()
         search.send_keys(name)
         self.click_until(
-            W.PICKER_RESULT, EC.invisibility_of_element_located(L.NO_CONTRIBUTORS),
-            message=f"The contributor picker offered nobody called {name!r}",
+            result, EC.invisibility_of_element_located(L.NO_CONTRIBUTORS),
+            message=f"The contributor picker offered nobody called {full_name or name!r}",
         )
         return self
 
