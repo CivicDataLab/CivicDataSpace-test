@@ -1,8 +1,10 @@
 # pages/provider/create_collaborative_page.py
 
+import os
 import re
 import sys
 
+from selenium.common.exceptions import TimeoutException
 from selenium.webdriver import Keys
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
@@ -46,15 +48,24 @@ class CreateCollaborativePage(EditorWizardPage):
             EC.presence_of_element_located(L.CONTENT_CARD), message="The Content step showed no card")
         return bool(self.present_now(L.RESOURCES_CARD))
 
-    def connect_item(self, heading: str, title: str):
+    def connect_item(self, heading: str, title: str, search: str | None = None):
         """Search for the published item called `title`, pick it, and wait until it shows under `heading`."""
-        self.search_picker(L.RESOURCE_SEARCH if self.has_resources_card() else L.OLD_SEARCH[heading], title)
+        if self.has_resources_card():
+            self.search_picker(L.RESOURCE_SEARCH, search or title)
+            self.press_chip(heading)  # "All" lists only the three newest matches of each kind
+        else:
+            self.search_picker(L.OLD_SEARCH[heading], search or title)
         result = (By.XPATH, L.SEARCH_RESULT.format(title=title))
         self.wait_with_timeout(30).until(
             EC.element_to_be_clickable(result), message=f"The search never offered {title!r}")
         self.click_until(result, lambda d: self.is_connected(heading, title, timeout=1),
                          message=f"{title!r} never showed as connected under {heading}")
         self.wait_until_saved()  # the row shows before its save lands; a reload now would lose it
+        return self
+
+    def press_chip(self, name: str):
+        """Narrow the search results to one kind ("Events"), or back to "All"."""
+        self.click((By.XPATH, L.CHIP.format(name=name)))
         return self
 
     def is_connected(self, heading: str, title: str, timeout: int = 10) -> bool:
@@ -80,6 +91,49 @@ class CreateCollaborativePage(EditorWizardPage):
         self.choose_resource("Create Dataset")
         self.find(W.NEW_DATASET_SAVE)
         return self
+
+    def fill_new_dataset(self, name: str, description: str, sector: str, license_text: str, path_to_file: str,
+                         tag: str = "Finance"):
+        """The Resources card also publishes the dataset, so its form asks for a tag as well."""
+        super().fill_new_dataset(name, description, sector, license_text, path_to_file)
+        if self.has_resources_card():
+            self.pick_in_drawer("Tags", tag)
+        return self
+
+    def fill_new_usecase(self, title: str, content: str, sector: str, sdg: str, dataset: str, path_to_image: str):
+        """Fill the open Create Use Case drawer of the Resources card."""
+        self.attach_in_drawer(path_to_image)
+        self.clear_and_type(L.DRAWER_USECASE_TITLE, title)
+        self.type_into_rich_editor(L.DRAWER_EDITOR, content)
+        self.pick_in_drawer("Sectors", sector).pick_in_drawer("SDG Goals", sdg)
+        self.search_picker("Search published datasets...", dataset)
+        self.click_until((By.XPATH, L.DRAWER_FOUND.format(title=dataset)), self.gone(L.DRAWER_FOUND_LIST),
+                         message=f"The drawer's dataset search never took {dataset!r}")
+        return self
+
+    def attach_in_drawer(self, path_to_file: str):
+        self.wait.until(EC.presence_of_element_located(L.DRAWER_FILE)).send_keys(os.path.abspath(path_to_file))
+        return self
+
+    def pick_in_drawer(self, label: str, option: str):
+        self.select_combobox_option((By.XPATH, W.FIELD_INPUT.format(label=label)), option)
+        self.find(L.DRAWER_HEADING).click()  # the option list stays open after Escape; a click outside closes it
+        return self
+
+    def submit_drawer(self, label: str):
+        self.js_click((By.XPATH, L.DRAWER_BUTTON.format(label=label)))
+        return self
+
+    def wait_for_no_drawer(self, timeout: int = 20):
+        """On a timeout, say what the drawer shows: a refused field or the save's own error."""
+        try:
+            self.wait_with_timeout(timeout).until(self.gone(L.DRAWER))
+        except TimeoutException:
+            raise TimeoutException(f"The drawer was still open after {timeout}s: {self.drawer_text()[:600]!r}") from None
+        return self
+
+    def drawer_text(self) -> str:
+        return " ".join(e.text for e in self.present_now(L.DRAWER))
 
     def get_collaborative_name_value(self) -> str:
         return self.find(L.COLLABORATIVE_NAME_INPUT).get_attribute("value")
