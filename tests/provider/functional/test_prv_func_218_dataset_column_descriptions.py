@@ -52,7 +52,8 @@ def test_prv_func_218_column_description_is_saved(driver, base_url, logged_in_pr
     wrong = {n: (seen[-1].get(n), expected[n]) for n in expected if seen[-1].get(n) != expected[n]}
     assert not wrong, f"resource {resource['id']}: describing column year (field {year_id}) left (stored, expected) {wrong}"
 
-    driver.refresh()
+    # A reload with ?id= in the URL opens the sheet by itself, so start from the plain step.
+    driver.get(driver.current_url.split("?")[0])
     page.open_file_columns(resource["name"], year_id)
     assert page.column_description(year_id) == text, (
         f"resource {resource['id']}: column year reads {page.column_description(year_id)!r} after a reload")
