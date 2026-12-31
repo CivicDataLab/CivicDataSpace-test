@@ -86,7 +86,6 @@ def test_prv_func_241b_timeout_template_and_response_path_are_saved(model, provi
 def test_prv_func_241c_other_providers_save_their_fields(model, provider_api):
     page, model_id = model
     page.add_access_method("OpenAI", {"accessName": "OpenAI", "providerModelId": "gpt-zz-auto", "apiKey": FAKE_KEY})
-    page.add_access_method("Ollama", {"accessName": "Ollama", "providerModelId": "llama-zz-auto", "apiEndpointUrl": URL})
     page.add_access_method("Together AI", {"accessName": "Together", "providerModelId": "zz-auto/together", "apiKey": FAKE_KEY})
     page.add_access_method("Replicate", {"accessName": "Replicate", "providerModelId": "zz-auto/replicate", "apiKey": FAKE_KEY})
 
@@ -94,7 +93,6 @@ def test_prv_func_241c_other_providers_save_their_fields(model, provider_api):
     got = {n: (p["provider"], p["providerModelId"], p["apiEndpointUrl"]) for n, p in saved.items()}
     assert got == {
         "OpenAI": ("OPENAI", "gpt-zz-auto", None),
-        "Ollama": ("LLAMA_OLLAMA", "llama-zz-auto", URL),
         "Together": ("LLAMA_TOGETHER", "zz-auto/together", None),
         "Replicate": ("LLAMA_REPLICATE", "zz-auto/replicate", None),
     }, f"Saved providers of model {model_id} are {got}"
@@ -130,3 +128,12 @@ def test_prv_func_241d_invalid_access_forms_are_refused(model, provider_api):
         assert page.shows_message(message), f"{provider} / {auth}: no {message!r} after Add Access Method"
         assert page.is_access_form_open(), f"{provider} / {auth}: the form closed on input that was refused"
     assert _providers(provider_api, model_id) == {}, f"Refused forms still saved access methods on model {model_id}"
+
+
+@pytest.mark.timeout(600)
+def test_prv_func_241e_ollama_is_added_without_an_api_key(model, provider_api):
+    """The form says Ollama needs no key, but sends Bearer as its authentication, which the backend refuses without one."""
+    page, model_id = model
+    page.add_access_method("Ollama", {"accessName": "Ollama", "providerModelId": "llama-zz-auto", "apiEndpointUrl": URL})
+    saved = _providers(provider_api, model_id)["Ollama"]
+    assert (saved["provider"], saved["providerModelId"], saved["apiEndpointUrl"]) == ("LLAMA_OLLAMA", "llama-zz-auto", URL)
