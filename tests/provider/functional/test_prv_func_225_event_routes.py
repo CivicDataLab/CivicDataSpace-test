@@ -90,16 +90,16 @@ def test_prv_func_225d_incomplete_event_preview_says_what_is_missing(driver, ope
     assert "Needs attention" in text, f"{url}: an event with no location, dates or embed is not flagged: {text[-500:]!r}"
 
 
-def test_prv_func_225e_account_without_a_role_is_refused_the_edit_page(driver, base_url, provider_api, cleanup, writable_org):
-    """Account 2 has no role in the organisation: its draft's name and location must not be shown."""
+def test_prv_func_225e_account_without_a_role_is_refused_the_edit_page(driver, base_url, provider_api, cleanup, writable_org, outsider):
+    """The outsider has no role in the organisation: its draft's name and location must not be shown."""
     name = f"zz-auto-rt-{uuid.uuid4().hex[:8]}"
     eid = provider_api.create_draft("event", name, org_name=writable_org)
     cleanup.track("event", eid, writable_org)
     provider_api.gql(UPDATE, {"i": {"id": eid, "location": LOCATION}}, writable_org)
     slug = provider_api.org_slug(writable_org)
-    email, password = os.getenv("TEST_EMAIL_2"), os.getenv("TEST_PASSWORD_2")
+    email, password = os.getenv(f"TEST_EMAIL_{outsider}"), os.getenv(f"TEST_PASSWORD_{outsider}")
     if not (email and password):
-        pytest.skip("TEST_EMAIL_2 / TEST_PASSWORD_2 not set")
+        pytest.skip(f"TEST_EMAIL_{outsider} / TEST_PASSWORD_{outsider} not set")
     home = HomePage(driver, base_url)
     home.load()
     home.go_to_login(flow="provider", email=email, password=password, reuse_session=False)
