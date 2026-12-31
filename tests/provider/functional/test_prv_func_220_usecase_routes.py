@@ -16,7 +16,6 @@ from tests.api.publish_ready import connect_dataset, public_dataset_id
 pytestmark = pytest.mark.functional
 
 STEPS = ["Builder", "Connect", "Review & Publish"]
-OUTSIDER = 2
 
 
 def _draft(provider_api, cleanup, owner):

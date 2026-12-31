@@ -24,7 +24,6 @@ from utils.provider_api import ProviderAPI
 
 pytestmark = pytest.mark.functional
 
-OUTSIDER = 2
 DASHBOARD_PREFIX = re.compile(r"^(.*?/dashboard/[^/?#]+/[^/?#]+)")
 EDIT_CHART = ("mutation($i: ResourceChartInput!){ editResourceChart(chartInput:$i){ ... on TypeResourceChart { id } "
               "... on OperationInfo { messages { message } } } }")
@@ -136,16 +135,16 @@ def test_prv_func_222a_each_chart_route_shows_the_charts_own_data(
 @pytest.mark.timeout(600)
 @pytest.mark.parametrize("route", ["{chart}/edit/build", "image/{image}/edit/build"])
 def test_prv_func_222b_outsider_is_refused_on_an_organisations_chart_edit_route(
-    driver, base_url, provider_api, cleanup, writable_org, route
+    driver, base_url, provider_api, cleanup, writable_org, outsider, route
 ):
     """An account with no role in the organisation does not get its draft chart's edit page or data."""
     made = _charts(provider_api, cleanup, writable_org)
     name = made["built"]["name"] if "{chart}" in route else made["pic"]["name"]
-    email, password = os.getenv(f"TEST_EMAIL_{OUTSIDER}"), os.getenv(f"TEST_PASSWORD_{OUTSIDER}")
+    email, password = os.getenv(f"TEST_EMAIL_{outsider}"), os.getenv(f"TEST_PASSWORD_{outsider}")
     if not (email and password):
-        pytest.skip(f"TEST_EMAIL_{OUTSIDER}/TEST_PASSWORD_{OUTSIDER} not set")
+        pytest.skip(f"TEST_EMAIL_{outsider}/TEST_PASSWORD_{outsider} not set")
     roles = ProviderAPI(email, password).gql("{ organizations { name } }")["data"]["organizations"]
-    assert writable_org not in [o["name"] for o in roles], f"account {OUTSIDER} has a role in {writable_org}; not an outsider"
+    assert writable_org not in [o["name"] for o in roles], f"account {outsider} has a role in {writable_org}; not an outsider"
 
     driver.delete_all_cookies()
     home = HomePage(driver, base_url)
@@ -160,5 +159,5 @@ def test_prv_func_222b_outsider_is_refused_on_an_organisations_chart_edit_route(
     except TimeoutException:
         pass
     text = page.body_text()
-    assert name not in text, f"outsider (account {OUTSIDER}) sees the chart's name on {url}"
-    assert made["built"]["dataset"]["title"] not in text, f"outsider (account {OUTSIDER}) sees the chart's dataset on {url}"
+    assert name not in text, f"outsider (account {outsider}) sees the chart's name on {url}"
+    assert made["built"]["dataset"]["title"] not in text, f"outsider (account {outsider}) sees the chart's dataset on {url}"

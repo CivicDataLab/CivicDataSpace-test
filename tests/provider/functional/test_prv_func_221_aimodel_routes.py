@@ -20,7 +20,6 @@ from utils.provider_api import ProviderAPI
 
 pytestmark = pytest.mark.functional
 
-OUTSIDER = 2
 NEW_VERSION = "mutation($i: CreateAIModelVersionInput!){ createAiModelVersion(input:$i){ success data { id } } }"
 NEW_PROVIDER = "mutation($i: CreateVersionProviderInput!){ createVersionProvider(input:$i){ success data { id } } }"
 READ = ("query($m: Int!){ getAiModel(modelId:$m){ id displayName modelType versions { id version "
@@ -99,17 +98,17 @@ def test_prv_func_221a_each_aimodel_route_shows_the_drafts_own_data(
 
 @pytest.mark.timeout(600)
 def test_prv_func_221b_outsider_is_refused_on_an_organisations_aimodel_edit_route(
-    driver, base_url, provider_api, cleanup, writable_org
+    driver, base_url, provider_api, cleanup, writable_org, outsider
 ):
     """An account with no role in the organisation does not get its draft model's edit page or data."""
     model_id, saved = _draft(provider_api, cleanup, writable_org)
     title = saved["displayName"]
-    email, password = os.getenv(f"TEST_EMAIL_{OUTSIDER}"), os.getenv(f"TEST_PASSWORD_{OUTSIDER}")
+    email, password = os.getenv(f"TEST_EMAIL_{outsider}"), os.getenv(f"TEST_PASSWORD_{outsider}")
     if not (email and password):
-        pytest.skip(f"TEST_EMAIL_{OUTSIDER}/TEST_PASSWORD_{OUTSIDER} not set")
+        pytest.skip(f"TEST_EMAIL_{outsider}/TEST_PASSWORD_{outsider} not set")
     outsider = ProviderAPI(email, password)
     roles = outsider.gql("{ organizations { name } }")["data"]["organizations"]
-    assert writable_org not in [o["name"] for o in roles], f"account {OUTSIDER} has a role in {writable_org}; not an outsider"
+    assert writable_org not in [o["name"] for o in roles], f"account {outsider} has a role in {writable_org}; not an outsider"
 
     driver.delete_all_cookies()
     home = HomePage(driver, base_url)
@@ -122,9 +121,9 @@ def test_prv_func_221b_outsider_is_refused_on_an_organisations_aimodel_edit_rout
     page.wait_with_timeout(45).until(lambda d: page.failure() or title in page.body_text() or "Model Information" in page.body_text()
                                      or "Access" in page.body_text() or d.current_url != url)
     text = page.body_text()
-    assert title not in text, f"outsider (account {OUTSIDER}) sees the draft's name on {url}"
+    assert title not in text, f"outsider (account {outsider}) sees the draft's name on {url}"
     shown = [e.get_attribute("value") for e in driver.find_elements(*L.MODEL_NAME_INPUT)]
-    assert title not in shown, f"outsider (account {OUTSIDER}) got the draft's name in the edit form on {url}"
-    assert not any(shown), f"outsider (account {OUTSIDER}) got a filled-in model name {shown} on {url}"
+    assert title not in shown, f"outsider (account {outsider}) got the draft's name in the edit form on {url}"
+    assert not any(shown), f"outsider (account {outsider}) got a filled-in model name {shown} on {url}"
     refused = outsider.gql(READ, {"m": model_id}, writable_org)
-    assert not (refused.get("data") or {}).get("getAiModel"), f"the API gave outsider (account {OUTSIDER}) draft model {model_id}: {refused}"
+    assert not (refused.get("data") or {}).get("getAiModel"), f"the API gave outsider (account {outsider}) draft model {model_id}: {refused}"
