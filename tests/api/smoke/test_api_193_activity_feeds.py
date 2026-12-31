@@ -9,7 +9,8 @@
 
 import pytest
 
-pytestmark = [pytest.mark.api, pytest.mark.smoke, pytest.mark.regression]
+pytestmark = [pytest.mark.api, pytest.mark.smoke, pytest.mark.regression,
+              pytest.mark.xdist_group("activity-tracking")]
 
 FEEDS = ["/api/activities/user/", "/api/activities/global/"]
 UNKNOWN = "00000000-0000-4000-8000-000000000000"
