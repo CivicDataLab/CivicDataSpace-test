@@ -5,7 +5,7 @@
 # narrow the results to one kind; a new publication and a new event are published and
 # connected on save, and an empty form names what is missing; a published
 # collaborative shows its items but cannot change them; the drawer works from the
-# keyboard and fits a 390px phone.
+# keyboard and fits a 390px phone; all four kinds made in the drawer reach the public page.
 # Making a use case (290) and a dataset (291) from the card have their own files.
 # Records are made through the API unless the test is about making one; all are
 # deleted at teardown.
@@ -14,12 +14,14 @@ import re
 import uuid
 
 import pytest
+from selenium.common.exceptions import TimeoutException
 
 from locators.provider.create_collaborative_locators import CreateCollaborativeLocators as L
 from pages.provider.create_collaborative_page import CreateCollaborativePage
 from pages.provider.event_editor_page import EventEditorPage
 from tests.api import collaborative_links as links
 from tests.api.publications import PDF_BYTES
+from tests.data.test_data import CollaborativeTestData
 
 pytestmark = [pytest.mark.functional, links.needs_resources_ui]
 
@@ -208,3 +210,58 @@ def test_prv_func_314h_card_and_drawers_fit_a_phone(open_content, draft, provide
             page.press_escape().wait_for_no_drawer()
     problems = {where: found for where, found in problems.items() if found}
     assert not problems, f"wider than a 390px screen: {problems}"
+
+
+@pytest.mark.timeout(600)
+def test_prv_func_314i_all_four_kinds_from_the_drawer_to_the_public_page(
+        driver, base_url, open_content, provider_api, writable_org, sector_name, sample_csv_path, sample_logo_path, tmp_path):
+    """The whole journey: make one of each kind on one collaborative, publish it on screen, and read its public page."""
+    word = f"zzauto{uuid.uuid4().hex[:8]}"
+    names = {heading: f"{word} new {kind}" for kind, heading in HEADINGS.items()}
+    pdf = tmp_path / "zz-auto-journey.pdf"
+    pdf.write_bytes(PDF_BYTES)
+    collaborative = f"{word} journey"
+    cid = links.ready(provider_api, "collaborative", writable_org, collaborative)
+    try:
+        # The use case drawer starts with the collaborative's own datasets, so its search does not offer those.
+        held = linked(provider_api, cid, "dataset")
+        dataset = next(title for i, title in provider_api.published("dataset", 5) if i not in held)
+        page = open_content(cid)
+        page.open_new_dataset_sheet()
+        page.fill_new_dataset(names["Datasets"], "zz-auto dataset", sector_name, "CC BY 4.0 (Attribution)", sample_csv_path)
+        page.save_new_dataset().wait_for_no_drawer(90)
+        page.open_new("Add Publication")
+        page.fill_new_publication(names["Publications"], "zz-auto publication", sector_name, "India", str(pdf))
+        page.submit_drawer("Add Publication").wait_for_no_drawer(90)
+        page.open_new("Add Event")
+        EventEditorPage(driver).fill(names["Events"], "zz-auto Hall", "2030-01-01", "2030-01-02", LUMA)
+        page.submit_drawer("Create & Add Event").wait_for_no_drawer(60)
+        page.open_new("Create Use Case")
+        page.fill_new_usecase(names["Use Cases"], "zz-auto use case", sector_name, CollaborativeTestData.SDG_GOALS, dataset, sample_logo_path)
+        page.submit_drawer("Create & Add Use Case").wait_for_no_drawer(90)
+        missing = [h for h, name in names.items() if not page.is_connected(h, name)]
+        assert not missing, f"made in the drawer but not listed on the card: {missing}"
+
+        page.click_continue("publish")
+        page.click_publish(collaborative)
+        assert page.is_published(), f"collaborative {cid} is not listed as Published"
+
+        page = open_content(cid)
+        assert not [h for h, name in names.items() if not page.is_connected(h, name)], "the published card lost an item"
+        assert page.edit_controls() == [], f"published collaborative {cid} still offers {page.edit_controls()}"
+
+        slug = links.read(provider_api, cid, "slug")["slug"]
+        driver.get(f"{base_url}/collaboratives/{slug}")
+        try:
+            page.wait_with_timeout(40).until(lambda d: all(name in page.get_page_text() for name in names.values()))
+        except TimeoutException:
+            text = page.get_page_text()
+            pytest.fail(f"/collaboratives/{slug} does not show {[n for n in names.values() if n not in text]}")
+    finally:
+        fields = " ".join("%s { id %s }" % (links.LINKS[k][0], "name" if k == "event" else "title") for k in HEADINGS)
+        held = links.read(provider_api, cid, fields)
+        links.remove(provider_api, "collaborative", cid, writable_org)
+        for kind in ("usecase", "event", "publication", "dataset"):
+            for row in held[links.LINKS[kind][0]]:
+                if word in (row.get("title") or row.get("name")):  # never the dataset it was made publishable with
+                    links.remove(provider_api, kind, row["id"], writable_org)
