@@ -22,3 +22,19 @@ class CreateCollaborativeLocators:
     GEOGRAPHY_CHIPS = (By.XPATH, W.FIELD_CHIPS.format(label="Geography"))
 
     CREATE_NEW_USECASE = (By.XPATH, "//button[normalize-space()='+ Create New Use Case']")
+
+    # Content step. Either one "Resources" card (DataSpaceFrontend#604) or the Datasets and Use Cases cards it replaces.
+    RESOURCES_CARD = (By.XPATH, "//main//*[self::h2 or self::h3][normalize-space()='Resources']")
+    CONTENT_CARD = (By.XPATH, RESOURCES_CARD[1] + " | //main//h3[starts-with(normalize-space(),'Datasets')]")
+    RESOURCE_SEARCH = "Search resources by name..."
+    OLD_SEARCH = {"Datasets": "Search published datasets...", "Use Cases": "Search published Use Cases..."}
+    SEARCH_RESULT = "//button[not(starts-with(@aria-label,'Remove '))][.//*[normalize-space(text())='{title}']]"
+    # A connected row belongs to the group heading nearest above it.
+    GROUPS = ("Datasets", "Use Cases", "Publications", "Events")
+    _ANY_GROUP = " or ".join(f"normalize-space(text())='{g}'" for g in GROUPS)
+    CONNECTED_IN_GROUP = ("//main//*[normalize-space(text())='{title}'][not(ancestor-or-self::button)]"
+                          "[preceding::*[" + _ANY_GROUP + "][1][normalize-space(text())='{heading}']]")
+
+    ADD_RESOURCE = (By.XPATH, "//main//button[normalize-space()='Add Resource' or normalize-space()='+ Add Resource']")
+    CHOOSER = (By.XPATH, "//div[@role='dialog'][.//h2[normalize-space()='Add Resource']]")
+    CHOICE = CHOOSER[1] + "//button[starts-with(normalize-space(),'{name}')]"  # its text goes on with a helper line

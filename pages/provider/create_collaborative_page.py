@@ -4,9 +4,11 @@ import re
 import sys
 
 from selenium.webdriver import Keys
+from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from pages.provider.editor_wizard_page import EditorWizardPage
 from locators.provider.create_collaborative_locators import CreateCollaborativeLocators as L
+from locators.provider.editor_wizard_locators import EditorWizardLocators as W
 
 
 class CreateCollaborativePage(EditorWizardPage):
@@ -36,8 +38,48 @@ class CreateCollaborativePage(EditorWizardPage):
     def upload_logo(self, path_to_file: str):
         return self.upload_image("Logo", path_to_file)
 
-    def connect_first_usecase(self) -> str:
-        return self.connect_first("Search published Use Cases...", "Use Cases")
+    # ─── Content step: one Resources card, or the two cards it replaces ─────────
+
+    def has_resources_card(self) -> bool:
+        """True on the single Resources card, False on the Datasets and Use Cases cards."""
+        self.wait_with_timeout(30).until(
+            EC.presence_of_element_located(L.CONTENT_CARD), message="The Content step showed no card")
+        return bool(self.present_now(L.RESOURCES_CARD))
+
+    def connect_item(self, heading: str, title: str):
+        """Search for the published item called `title`, pick it, and wait until it shows under `heading`."""
+        self.search_picker(L.RESOURCE_SEARCH if self.has_resources_card() else L.OLD_SEARCH[heading], title)
+        result = (By.XPATH, L.SEARCH_RESULT.format(title=title))
+        self.wait_with_timeout(30).until(
+            EC.element_to_be_clickable(result), message=f"The search never offered {title!r}")
+        self.click_until(result, lambda d: self.is_connected(heading, title, timeout=1),
+                         message=f"{title!r} never showed as connected under {heading}")
+        self.wait_until_saved()  # the row shows before its save lands; a reload now would lose it
+        return self
+
+    def is_connected(self, heading: str, title: str, timeout: int = 10) -> bool:
+        if heading in L.GROUPS and self.has_resources_card():
+            return self.is_visible((By.XPATH, L.CONNECTED_IN_GROUP.format(heading=heading, title=title)), timeout)
+        return super().is_connected(heading, title, timeout)
+
+    def open_resource_chooser(self):
+        self.click_until(L.ADD_RESOURCE, EC.visibility_of_element_located(L.CHOOSER),
+                         message="Add Resource never opened its list of choices")
+        return self
+
+    def choose_resource(self, name: str):
+        """Add Resource, then the choice called `name`, e.g. "Create Dataset"."""
+        self.open_resource_chooser()
+        self.click_until((By.XPATH, L.CHOICE.format(name=name)), self.gone(L.CHOOSER),
+                         message=f"{name!r} never left the list of choices")
+        return self
+
+    def open_new_dataset_sheet(self):
+        if not self.has_resources_card():
+            return super().open_new_dataset_sheet()
+        self.choose_resource("Create Dataset")
+        self.find(W.NEW_DATASET_SAVE)
+        return self
 
     def get_collaborative_name_value(self) -> str:
         return self.find(L.COLLABORATIVE_NAME_INPUT).get_attribute("value")
