@@ -17,8 +17,7 @@ BASE_URL = os.getenv("HOME_URL_DEV", "https://dev.civicdataspace.in").rstrip("/"
 API_BASE_URL = os.getenv("API_BASE_URL", "https://dev.api.civicdataspace.in").rstrip("/")
 
 
-@pytest.fixture(scope="module")
-def published_publications():
+def _published():
     resp = requests.get(f"{API_BASE_URL}/api/search/publication/", params={"size": 100}, timeout=20)
     resp.raise_for_status()
     results = resp.json().get("results", [])
@@ -27,10 +26,20 @@ def published_publications():
     return results
 
 
-def test_con_pub_001_listing_links_to_published_publications(driver, published_publications):
+@pytest.fixture(scope="module")
+def published_publications():
+    return _published()
+
+
+def test_con_pub_001_listing_links_to_published_publications(driver):
     """Every card on /publications links to a publication the search API lists as published."""
-    hrefs = PublicationsPage(driver).load_listing(BASE_URL).card_hrefs()
-    known = {f"{BASE_URL}/publications/{p['url_slug'] or p['id']}" for p in published_publications}
+    # Tests running alongside publish and unpublish their own records, so one can change between
+    # the two reads. Read both again; a real mismatch is still there on the third try.
+    for _ in range(3):
+        hrefs = PublicationsPage(driver).load_listing(BASE_URL).card_hrefs()
+        known = {f"{BASE_URL}/publications/{p['url_slug'] or p['id']}" for p in _published()}
+        if hrefs & known and hrefs <= known:
+            return
     assert hrefs & known, f"No card links to a published publication. Cards: {sorted(hrefs)[:5]}"
     assert hrefs <= known, f"Cards link to publications the API does not list: {sorted(hrefs - known)}"
 
