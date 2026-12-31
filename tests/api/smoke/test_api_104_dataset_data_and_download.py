@@ -113,3 +113,11 @@ def _prod_checked(path):
 def test_api_104f_unknown_id_is_4xx(anon_api_client, path):
     resp = anon_api_client.get(path)
     assert 400 <= resp.status_code < 500, f"{path} answered {resp.status_code} instead of a 4xx: {resp.text[:120]}"
+
+
+def test_api_104g_signed_in_download_gets_the_file(api_client, table):
+    """Signing in must not change the download: the backend also records it, which must not break it."""
+    _, first = table
+    path = f"/api/download/resource/{first['resource_id']}"
+    resp = api_client.get(path, allow_redirects=False)
+    assert resp.status_code in (200, 302), f"{path} with a login answered {resp.status_code}: {resp.text[:200]}"
