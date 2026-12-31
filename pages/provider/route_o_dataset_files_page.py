@@ -1,5 +1,8 @@
 # pages/provider/route_o_dataset_files_page.py
 
+import platform
+
+from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
@@ -22,8 +25,11 @@ class DatasetFilesPage(BasePage):
         self.click_until((By.XPATH, L.RENAME.format(name=name)), EC.visibility_of_element_located((By.XPATH, L.NAME_INPUT.format(name=name))),
                          message=f"Rename on {name!r} never opened the name field")
         box = self.find((By.XPATH, L.NAME_INPUT.format(name=name)))
-        box.send_keys(Keys.CONTROL, "a")
-        box.send_keys(Keys.COMMAND, "a")
+        # Not both: on Linux, Cmd+A types an "a" into the name.
+        box.send_keys(Keys.COMMAND if platform.system() == "Darwin" else Keys.CONTROL, "a")
         box.send_keys(new_name, Keys.ENTER)
-        self.wait_with_timeout(30).until(lambda d: new_name in self.names(), message=f"The card never read {new_name!r}; it reads {self.names()}")
+        try:
+            self.wait_with_timeout(30).until(lambda d: new_name in self.names())
+        except TimeoutException:
+            raise TimeoutException(f"The card never read {new_name!r}; it reads {self.names()}") from None
         return self
