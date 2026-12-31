@@ -136,7 +136,7 @@ def test_prv_func_209d_external_link_is_saved(driver, open_draft, provider_api, 
 def test_prv_func_209e_contributor_is_added_and_removed(driver, open_draft, provider_api):
     first, me, my_id = _my_name(provider_api)
     page, pid, _ = open_draft("details")
-    page.add_contributor(first)
+    page.add_contributor(first, me)
     assert page.is_connected("Contributors", me), f"{me!r} was not listed after being added"
     page.wait_until_synced()
     assert _contributor_ids(provider_api, pid) == [my_id], "The contributor was not saved"
@@ -158,7 +158,7 @@ def test_prv_func_209f_details_are_saved_and_shown_in_review(driver, open_draft,
     page.enter_description(text)
     page.enter_date("2024-03-05")
     type_name = page.choose_resource_type()
-    page.add_contributor(first)
+    page.add_contributor(first, me)
     page.select_field_options("Sector / Domain", [sector_name])
     page.select_geography("India")
     page.enter_external_link("https://example.org/source")
@@ -220,10 +220,10 @@ def test_prv_func_209j_adding_a_contributor_twice_keeps_one(driver, open_draft, 
     """DataSpaceFrontend#560: the second add of the same person must not save a second contributor."""
     first, me, my_id = _my_name(provider_api)
     page, pid, _ = open_draft("details")
-    page.add_contributor(first)
+    page.add_contributor(first, me)
     assert page.is_connected("Contributors", me), f"{me!r} was not listed after being added"
     try:
-        page.add_contributor(first)
+        page.add_contributor(first, me)
     except Exception:
         pass  # a picker that no longer offers the person is the same refusal
     page.wait_until_synced()
