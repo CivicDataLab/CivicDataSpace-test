@@ -24,11 +24,12 @@ import pytest
 def published_dataset(anon_graphql_client):
     """A real published dataset with a public_id, picked at runtime."""
     data = anon_graphql_client.query(
-        "{ datasets(includePublic: true, pagination: {limit: 20}) "
+        "{ datasets(includePublic: true, pagination: {limit: 50}) "
         "{ id title publicId urlSlug status } }"
     )
     for d in data["datasets"]:
-        if d["status"] == "PUBLISHED" and d.get("publicId"):
+        # not another test's record: it may be unpublished halfway through this one
+        if d["status"] == "PUBLISHED" and d.get("publicId") and not d["title"].startswith("zz"):
             return d
     pytest.skip("No published dataset with a publicId on this environment")
 
