@@ -4,7 +4,7 @@
 # answered with HTTP 404, for every published-item detail route
 # (DataSpaceFrontend#569: `nullIfMissing` turns an unknown-record GraphQL
 # error into Next.js `notFound()` on datasets, use cases, collaboratives,
-# AI models and publications). Before it, the pages answered 200.
+# AI models and publications). Before it, the pages answered 200. Events do the same.
 #
 # Fully anonymous: nothing is created, published or unpublished, so this
 # needs no provider credentials.
@@ -25,6 +25,7 @@ CASES = [
     ("collaborative", UNKNOWN_SLUG),
     ("aimodel", UNKNOWN_UUID),
     ("publication", UNKNOWN_SLUG),
+    ("event", UNKNOWN_SLUG),
 ]
 IDS = [c[0] for c in CASES]
 
