@@ -34,10 +34,13 @@ def test_prv_func_315_owner_previews_a_draft_and_nobody_else_can(
         link.click()
         wait.until(lambda d: set(d.window_handles) - tabs, message="Preview opened no new tab")
         driver.switch_to.window((set(driver.window_handles) - tabs).pop())
-        wait.until(lambda d: d.find_elements(*HEADING) or "404" in page.get_page_text(),
+        def text():
+            return driver.execute_script("return document.body ? document.body.innerText : ''")
+
+        wait.until(lambda d: name in text() or "Page not found" in text(),
                    message=f"{href} shows neither the draft nor a 404")
         shown = [h.text.strip() for h in driver.find_elements(*HEADING)]
-        assert name in shown, f"the owner's preview {href} shows {page.get_page_text()[:200]!r}, not {name!r}"
+        assert name in shown, f"the owner's preview {href} shows {text()[:200]!r}, not {name!r}"
 
         anonymous = requests.get(href, timeout=60)
         assert anonymous.status_code == 404, f"{href} answers {anonymous.status_code} without a session"
