@@ -6,7 +6,8 @@
 # connected on save, and an empty form names what is missing; a published
 # collaborative shows its items but cannot change them; the drawer works from the
 # keyboard and fits a 390px phone; all four kinds made in the drawer reach the public page;
-# Retry after a failed connect makes no second record.
+# Retry after a failed connect makes no second record; on a slow connection the drawer shows
+# it is busy, and pressing its button twice makes one record.
 # Making a use case (290) and a dataset (291) from the card have their own files.
 # Records are made through the API unless the test is about making one; all are
 # deleted at teardown.
@@ -16,6 +17,8 @@ import uuid
 
 import pytest
 from selenium.common.exceptions import TimeoutException
+from selenium.webdriver import ActionChains
+from selenium.webdriver.common.by import By
 
 from locators.provider.create_collaborative_locators import CreateCollaborativeLocators as L
 from pages.provider.create_collaborative_page import CreateCollaborativePage
@@ -300,3 +303,26 @@ def test_prv_func_314j_retry_after_a_failed_connect_makes_no_second_event(
     connected_record(provider_api, draft, "event", writable_org, "name")
     made = [r for r in provider_api.listing("event", writable_org)["data"] if r.get("name") == new_name]
     assert len(made) == 1, f"Retry made a second event: {made}"
+
+
+def test_prv_func_314k_slow_connection_two_presses_make_one_event(
+        driver, open_content, draft, new_name, provider_api, writable_org):
+    """On a 3G-like connection the card loads, and a double press on the drawer's button makes and connects one event."""
+    page = open_content(draft).open_new("Add Event")
+    EventEditorPage(driver).fill(new_name, "zz-auto Hall", "2030-01-01", "2030-01-02", LUMA)
+    button = driver.find_element(By.XPATH, "//*[@role='dialog']//button[normalize-space()='Create & Add Event']")
+    driver.set_network_conditions(offline=False, latency=560, download_throughput=180_000, upload_throughput=84_000)
+    try:
+        driver.execute_script("arguments[0].scrollIntoView({block: 'center'})", button)
+        ActionChains(driver).double_click(button).perform()
+        busy = driver.execute_script("return [arguments[0].disabled || arguments[0].getAttribute('aria-disabled') === 'true',"
+                                     " arguments[0].innerText]", button)
+        assert busy[0], f"the button still looks ready while the event is being made: {busy}"
+        page.wait_for_no_drawer(90)
+        assert page.is_connected("Events", new_name, timeout=30), f"{new_name!r} is not listed under Events"
+        page.reload()
+        assert page.is_connected("Events", new_name, timeout=60), f"{new_name!r} is not shown after a slow reload"
+    finally:
+        driver.delete_network_conditions()
+    made = [r for r in provider_api.listing("event", writable_org)["data"] if r.get("name") == new_name]
+    assert len(made) == 1, f"two presses made {len(made)} events: {made}"
