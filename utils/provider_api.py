@@ -140,6 +140,15 @@ class ProviderAPI:
         """The titles of the listed records (display names for AI models, names for charts)."""
         return [r.get("title") or r.get("displayName") or r.get("name") for r in self.listing(kind, org_name)["data"]]
 
+    def published(self, kind, count=1):
+        """`count` published records of `kind` as [(id, title)], with titles a locator can quote."""
+        resp = requests.get(f"{self._base}/api/search/{kind}/", params={"size": 50}, timeout=30)
+        resp.raise_for_status()
+        found = [(str(r["id"]), r["title"]) for r in resp.json()["results"]
+                 if "'" not in r["title"] and r["title"] == " ".join(r["title"].split())]
+        assert len(found) >= count, f"{len(found)} usable published {kind} records found, {count} needed"
+        return found[:count]
+
     def counts(self, org_name=None):
         """{kind: totalItemsCount} for every kind; used to prove a run left no residue."""
         return {kind: self.listing(kind, org_name)["totalItemsCount"] for kind in ORDER}
