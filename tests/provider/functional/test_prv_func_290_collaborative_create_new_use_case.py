@@ -67,7 +67,8 @@ def test_prv_func_290_create_new_use_case_links_it(driver, base_url, logged_in_p
     got = {"title": uc["title"], "status": uc["status"], "organization": str((uc["organization"] or {}).get("id")),
            "sectors": [s["name"] for s in uc["sectors"]], "sdgs": [s["name"] for s in uc["sdgs"]],
            "datasets": [d["title"].strip() for d in uc["datasets"]], "thumbnail": bool(uc["logo"]),
-           "content": "zz-auto use case made from the Resources card" in (uc["summary"] or "")}
+           # the rich text editor stores spaces as &nbsp;
+           "content": "zz-auto use case made from the Resources card" in (uc["summary"] or "").replace("&nbsp;", " ")}
     want = {"title": title, "status": "PUBLISHED", "organization": org_id, "sectors": [sector_name],
             "sdgs": [CollaborativeTestData.SDG_GOALS.split(". ", 1)[1]], "datasets": [dataset.strip()], "thumbnail": True,
             "content": True}
