@@ -25,6 +25,16 @@ OWNER, OUTSIDER = 4, 2
 ORG = "test_org_4"
 REFUSED = "You don't have permission to change this collaborative"
 
+# kind -> (publish mutation suffix, its id argument and type)
+PUBLISH = {
+    "dataset": ("Dataset", "datasetId", "UUID!"),
+    "usecase": ("UseCase", "useCaseId", "String!"),
+    "publication": ("Publication", "publicationId", "UUID!"),
+    "event": ("Event", "eventId", "UUID!"),
+    "collaborative": ("Collaborative", "collaborativeId", "String!"),
+}
+WRAPPED = ("publication", "event")  # these answer {success, errors, data}, the others the record itself
+
 
 def account(n):
     email, password = os.getenv(f"TEST_EMAIL_{n}"), os.getenv(f"TEST_PASSWORD_{n}")
@@ -67,6 +77,15 @@ def draft(owner, kind, org=None):
     finally:
         error = owner.delete(kind, record_id, org)
         assert error is None, f"could not delete {kind} {record_id} from dev: {error}"
+
+
+def switch(owner, kind, record_id, publish=True):
+    """Publish or unpublish a record; returns the whole body."""
+    suffix, arg, gql_type = PUBLISH[kind]
+    verb = "publish" if publish else "unPublish" if kind == "dataset" else "unpublish"
+    answer = ("success errors { nonFieldErrors } data { status }" if kind in WRAPPED else
+              "__typename ... on Type%s { status } ... on OperationInfo { messages { message } }" % suffix)
+    return owner.gql("mutation($r: %s){ %s%s(%s: $r){ %s } }" % (gql_type, verb, suffix, arg, answer), {"r": record_id})
 
 
 @contextmanager
