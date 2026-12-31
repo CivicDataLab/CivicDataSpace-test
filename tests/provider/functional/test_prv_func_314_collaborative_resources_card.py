@@ -94,6 +94,11 @@ def test_prv_func_314b_chips_narrow_the_results_to_one_kind(open_content, draft,
         page.search_picker(L.RESOURCE_SEARCH, word)
         both = sorted(names.values())
         assert page.wait_for_results(word, both) == both, "All does not list both kinds"
+        # A button without a border class shows the browser's own "outset" border (DataSpaceFrontend#606).
+        framed = page.driver.execute_script(
+            "return [...document.querySelectorAll('main button')].filter(b => b.offsetParent && getComputedStyle(b).borderTopStyle === 'outset'"
+            " && parseFloat(getComputedStyle(b).borderTopWidth) > 0).map(b => b.innerText.trim().slice(0, 40))")
+        assert not framed, f"buttons with the browser's default border: {framed}"
         for chip, want in (("Publications", [names["publication"]]), ("Events", [names["event"]]), ("Datasets", []), ("All", both)):
             page.press_chip(chip)
             assert page.wait_for_results(word, want) == want, f"{chip} lists {page.search_results(word)}, expected {want}"
