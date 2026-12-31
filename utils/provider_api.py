@@ -149,6 +149,16 @@ class ProviderAPI:
         assert len(found) >= count, f"{len(found)} usable published {kind} records found, {count} needed"
         return found[:count]
 
+    def wait_until_searchable(self, kind, title, timeout=60):
+        """Wait until the public search lists the published record called `title`; indexing lags a little."""
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            resp = requests.get(f"{self._base}/api/search/{kind}/", params={"query": title, "size": 10}, timeout=30)
+            if resp.ok and any((r.get("title") or r.get("name")) == title for r in resp.json()["results"]):
+                return
+            time.sleep(2)
+        raise AssertionError(f"the search never listed the published {kind} {title!r} in {timeout}s")
+
     def counts(self, org_name=None):
         """{kind: totalItemsCount} for every kind; used to prove a run left no residue."""
         return {kind: self.listing(kind, org_name)["totalItemsCount"] for kind in ORDER}
