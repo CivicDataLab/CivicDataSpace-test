@@ -251,9 +251,11 @@ class HomePage(BasePage):
     def _login_from_cached_session(self, email: str) -> bool:
         """Load this worker's saved cookies for `email` instead of a Keycloak login.
 
-        Only returns True once the provider header is visible, i.e. the session
-        was accepted; a rejected or expired cookie drops the cache entry and
-        returns False so the caller logs in for real and refreshes it.
+        Only returns True once the provider header is visible and the site can
+        still renew the session: 30 minutes after the login it no longer can, and
+        the dashboard then shows its header but no cards. A rejected or expired
+        cookie drops the cache entry and returns False so the caller logs in for
+        real and refreshes it.
         """
         cookies = _SESSIONS.get(email)
         if not cookies:
@@ -279,12 +281,20 @@ class HomePage(BasePage):
             self.wait_with_timeout(10).until(
                 EC.visibility_of_element_located(ProviderHomepageLocators.HEADER)
             )
-            return True
+            if self._session_is_live():
+                return True
         except TimeoutException:
-            _SESSIONS.pop(email, None)
-            self.driver.delete_all_cookies()
-            self.driver.get(url)
-            return False
+            pass
+        _SESSIONS.pop(email, None)
+        self.driver.delete_all_cookies()
+        self.driver.get(url)
+        return False
+
+    def _session_is_live(self) -> bool:
+        """False once the site could not renew this browser's sign-in with Keycloak."""
+        session = self.driver.execute_async_script(
+            "const done = arguments[0]; fetch('/api/auth/session').then(r => r.json()).then(done, () => done(null));")
+        return bool(session and session.get("access_token") and not session.get("error"))
 
     def go_to_login(self, flow: str = "consumer", email: str|None = None, password: str|None = None, reuse_session: bool = True):
         provider = flow.lower() == "provider"
