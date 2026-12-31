@@ -263,7 +263,7 @@ The provider smoke test suite includes comprehensive end-to-end workflows:
 Resources on a collaborative (datasets, use cases, publications and events, DataSpaceFrontend#604) are covered across the suites:
 
 - **PRV_FUNC_314**: the Resources card: find, connect and remove an item of each kind, filter chips, a new publication and
-  a new event, required fields, read-only once published, keyboard use, 390px width
+  a new event, required fields, read-only once published, keyboard use, 390px width, the whole journey to the public page, Retry, a slow connection
 - **PRV_FUNC_315**: Preview Collaborative on a draft shows its public page to the owner, and a 404 without a session.
 - **PRV_FUNC_290-291**: a new use case and a new dataset from the card (291 also covers the use case editor's dataset sheet)
 - **CON_FUNC_309**: the public page shows a section per connected kind, and its cards open the right pages
