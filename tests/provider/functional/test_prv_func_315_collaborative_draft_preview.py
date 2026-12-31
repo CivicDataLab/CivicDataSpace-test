@@ -1,0 +1,46 @@
+# tests/provider/functional/test_prv_func_315_collaborative_draft_preview.py
+#
+# Preview Collaborative on a draft's Review & Publish step (DataSpaceFrontend#608): its
+# owner sees the draft's public page, and the same link answers 404 without a session.
+
+import uuid
+
+import pytest
+import requests
+from selenium.webdriver.common.by import By
+
+from pages.provider.create_collaborative_page import CreateCollaborativePage
+from tests.api import collaborative_links as links
+
+pytestmark = pytest.mark.functional
+
+PREVIEW = (By.XPATH, "//a[normalize-space()='Preview Collaborative']")
+HEADING = (By.CSS_SELECTOR, "main h1")
+
+
+def test_prv_func_315_owner_previews_a_draft_and_nobody_else_can(
+        driver, base_url, logged_in_provider, provider_api, writable_org):
+    name = f"zz-auto-preview-{uuid.uuid4().hex[:8]}"
+    cid = links.ready(provider_api, "collaborative", writable_org, name)
+    try:
+        slug = provider_api.org_slug(writable_org)
+        driver.get(f"{base_url}/dashboard/organization/{slug}/collaboratives/edit/{cid}/publish")
+        page = CreateCollaborativePage(driver)
+        wait = page.wait_with_timeout(40)
+        link = wait.until(lambda d: d.find_element(*PREVIEW))
+        href = link.get_attribute("href")
+        tabs = set(driver.window_handles)
+        driver.execute_script("arguments[0].scrollIntoView({block: 'center'})", link)
+        link.click()
+        wait.until(lambda d: set(d.window_handles) - tabs, message="Preview opened no new tab")
+        driver.switch_to.window((set(driver.window_handles) - tabs).pop())
+        wait.until(lambda d: d.find_elements(*HEADING) or "404" in page.get_page_text(),
+                   message=f"{href} shows neither the draft nor a 404")
+        shown = [h.text.strip() for h in driver.find_elements(*HEADING)]
+        assert name in shown, f"the owner's preview {href} shows {page.get_page_text()[:200]!r}, not {name!r}"
+
+        anonymous = requests.get(href, timeout=60)
+        assert anonymous.status_code == 404, f"{href} answers {anonymous.status_code} without a session"
+        assert name not in anonymous.text, f"{href} names the draft to an anonymous visitor"
+    finally:
+        links.remove(provider_api, "collaborative", cid, writable_org)
