@@ -29,12 +29,23 @@ class CreateCollaborativeLocators:
     RESOURCE_SEARCH = "Search resources by name..."
     OLD_SEARCH = {"Datasets": "Search published datasets...", "Use Cases": "Search published Use Cases..."}
     SEARCH_RESULT = "//button[not(starts-with(@aria-label,'Remove '))][.//*[normalize-space(text())='{title}']]"
-    # A connected row belongs to the group heading nearest above it.
+    # Groups of connected items, and the chips that narrow a search to one of them
     GROUPS = ("Datasets", "Use Cases", "Publications", "Events")
-    _ANY_GROUP = " or ".join(f"normalize-space(text())='{g}'" for g in GROUPS)
-    CONNECTED_IN_GROUP = ("//main//*[normalize-space(text())='{title}'][not(ancestor-or-self::button)]"
-                          "[preceding::*[" + _ANY_GROUP + "][1][normalize-space(text())='{heading}']]")
+    GROUP = "//main//section[./h4[normalize-space()='{heading}']]"
+    CONNECTED_IN_GROUP = GROUP + "//li//*[normalize-space(text())='{title}'][not(ancestor-or-self::button)]"
+    CHIP = "//main//button[@aria-pressed][normalize-space()='{name}']"
 
     ADD_RESOURCE = (By.XPATH, "//main//button[normalize-space()='Add Resource' or normalize-space()='+ Add Resource']")
     CHOOSER = (By.XPATH, "//div[@role='dialog'][.//h2[normalize-space()='Add Resource']]")
     CHOICE = CHOOSER[1] + "//button[starts-with(normalize-space(),'{name}')]"  # its text goes on with a helper line
+
+    # Any drawer of the Resources card
+    DRAWER = (By.XPATH, "//div[@role='dialog']")
+    DRAWER_HEADING = (By.XPATH, DRAWER[1] + "//h2[not(ancestor::*[@class='sr-only'])]")  # the first h2 is for screen readers
+    DRAWER_BUTTON = DRAWER[1] + "//button[normalize-space()='{label}']"
+    DRAWER_FILE = (By.XPATH, DRAWER[1] + "//input[@type='file']")
+    # its Create Use Case form
+    DRAWER_USECASE_TITLE = (By.XPATH, DRAWER[1] + "//input[@name='useCaseTitle']")
+    DRAWER_EDITOR = (By.XPATH, DRAWER[1] + "//div[contains(@class,'ql-editor') and @contenteditable='true']")
+    DRAWER_FOUND_LIST = (By.XPATH, DRAWER[1] + "//ul[@aria-label='Datasets found']")
+    DRAWER_FOUND = DRAWER_FOUND_LIST[1] + "//button[.//*[normalize-space(text())='{title}']]"
