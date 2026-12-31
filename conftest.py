@@ -738,6 +738,8 @@ def pytest_collection_modifyitems(config, items):
         # state) unless it is marked `spread`: its tests are independent and go to any worker.
         # Files that name the same xdist_group take turns on one worker: "public-listings" holds
         # the tests that publish a temporary record and the ones that check the public listings.
+        # "activity-tracking" holds the tests that switch tracking on and the ones that then make
+        # collaboratives: while it is on, the backend refuses to create or edit a collaborative.
         if not item.get_closest_marker("spread") and not item.get_closest_marker("xdist_group"):
             item.add_marker(pytest.mark.xdist_group(item.nodeid.split("::")[0]))
         marker = item.get_closest_marker("pending_pr")

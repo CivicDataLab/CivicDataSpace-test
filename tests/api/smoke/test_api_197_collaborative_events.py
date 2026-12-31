@@ -20,7 +20,8 @@ import pytest
 from tests.api import collaborative_links as links
 from tests.api import publications as pub
 
-pytestmark = [pytest.mark.api, pytest.mark.smoke, links.needs_events_api]
+pytestmark = [pytest.mark.api, pytest.mark.smoke, links.needs_events_api,
+              pytest.mark.xdist_group("activity-tracking")]
 
 PAYLOAD = "__typename ... on TypeCollaborative { id } ... on OperationInfo { messages { message } }"
 ADD = ("mutation($c: String!, $e: UUID!){ addEventToCollaborative(collaborativeId: $c, eventId: $e)"

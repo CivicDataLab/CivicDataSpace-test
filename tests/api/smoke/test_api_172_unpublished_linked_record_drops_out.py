@@ -12,7 +12,8 @@ import pytest
 from tests.api import collaborative_links as links
 from tests.api.publications import gql
 
-pytestmark = [pytest.mark.api, pytest.mark.smoke]
+pytestmark = [pytest.mark.api, pytest.mark.smoke,
+              pytest.mark.xdist_group("activity-tracking")]
 
 READ = {"collaborative": "collaborative", "usecase": "useCase"}
 # (host, linked) -> (add mutation, linked list field, count field or None)
