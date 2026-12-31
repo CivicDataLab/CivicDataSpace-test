@@ -14,7 +14,7 @@ from locators.consumer.published_item_locators import PublishedItemLocators as L
 from pages.base_page import BasePage
 
 DETAIL_PATHS = {"dataset": "datasets", "usecase": "usecases", "collaborative": "collaboratives", "aimodel": "aimodels",
-                "publication": "publications"}
+                "publication": "publications", "event": "events"}
 
 
 class PublishedItemPage(BasePage):
@@ -73,6 +73,17 @@ class PublishedItemPage(BasePage):
 
     def external_links(self) -> list[str]:
         return [a.get_attribute("href") for a in self.driver.find_elements(*L.EXTERNAL_LINKS)]
+
+    def explore_sections(self) -> dict:
+        """A collaborative's "Explore" sections in page order: {section id: heading}, e.g. {"events": "Events · 1"}."""
+        self.find(L.EXPLORE)
+        return {e.get_attribute("id"): " ".join(e.find_element(By.TAG_NAME, "h3").text.split())
+                for e in self.driver.find_elements(*L.EXPLORE_SECTIONS)}
+
+    def explore_links(self, section) -> list[str]:
+        """The pages the cards of one "Explore" section link to, each once."""
+        links = self.driver.find_elements(By.XPATH, L.EXPLORE_LINKS.format(section=section))
+        return list(dict.fromkeys(a.get_attribute("href") for a in links))
 
     def open_first_result(self, path, timeout=30):
         """Click the listing's first /<path>/ result and wait for its cover's Back control."""
