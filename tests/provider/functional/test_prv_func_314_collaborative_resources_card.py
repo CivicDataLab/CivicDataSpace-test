@@ -5,7 +5,8 @@
 # narrow the results to one kind; a new publication and a new event are published and
 # connected on save, and an empty form names what is missing; a published
 # collaborative shows its items but cannot change them; the drawer works from the
-# keyboard and fits a 390px phone; all four kinds made in the drawer reach the public page.
+# keyboard and fits a 390px phone; all four kinds made in the drawer reach the public page;
+# Retry after a failed connect makes no second record.
 # Making a use case (290) and a dataset (291) from the card have their own files.
 # Records are made through the API unless the test is about making one; all are
 # deleted at teardown.
@@ -265,3 +266,37 @@ def test_prv_func_314i_all_four_kinds_from_the_drawer_to_the_public_page(
             for row in held[links.LINKS[kind][0]]:
                 if word in (row.get("title") or row.get("name")):  # never the dataset it was made publishable with
                     links.remove(provider_api, kind, row["id"], writable_org)
+
+
+# Loses the connection of the first request that holds window.zzFailWord; it never reaches the backend.
+# Installed before the page loads, because the app keeps its own reference to fetch.
+FAIL_ONCE = """(() => {
+  const real = window.fetch; window.zzFailed = 0;
+  window.fetch = function (input, init) {
+    if (window.zzFailWord && !window.zzFailed && String(init && init.body).includes(window.zzFailWord)) {
+      window.zzFailed++;
+      return Promise.reject(new TypeError('Failed to fetch'));
+    }
+    return real.apply(this, arguments);
+  };
+})();"""
+
+
+def test_prv_func_314j_retry_after_a_failed_connect_makes_no_second_event(
+        driver, open_content, draft, new_name, provider_api, writable_org):
+    """The event is made and published, then connecting it fails: Retry must connect that event, not make another."""
+    driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {"source": FAIL_ONCE})
+    page = open_content(draft).open_new("Add Event")
+    EventEditorPage(driver).fill(new_name, "zz-auto Hall", "2030-01-01", "2030-01-02", LUMA)
+    driver.execute_script("window.zzFailWord = 'addEventToCollaborative'")
+    page.submit_drawer("Create & Add Event")
+    page.wait_with_timeout(40).until(lambda d: d.execute_script("return window.zzFailed"),
+                                     message="the connect request was never made")
+    assert page.drawer_shows(["Retry"], timeout=20) == [], f"no Retry after a failed connect: {page.drawer_text()[:400]!r}"
+    assert linked(provider_api, draft, "event") == [], "the event was connected although the request failed"
+
+    page.submit_drawer("Retry").wait_for_no_drawer(60)
+    assert page.is_connected("Events", new_name), f"{new_name!r} is not listed after Retry"
+    connected_record(provider_api, draft, "event", writable_org, "name")
+    made = [r for r in provider_api.listing("event", writable_org)["data"] if r.get("name") == new_name]
+    assert len(made) == 1, f"Retry made a second event: {made}"
