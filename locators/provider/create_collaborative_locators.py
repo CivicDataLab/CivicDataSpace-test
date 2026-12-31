@@ -49,3 +49,12 @@ class CreateCollaborativeLocators:
     DRAWER_EDITOR = (By.XPATH, DRAWER[1] + "//div[contains(@class,'ql-editor') and @contenteditable='true']")
     DRAWER_FOUND_LIST = (By.XPATH, DRAWER[1] + "//ul[@aria-label='Datasets found']")
     DRAWER_FOUND = DRAWER_FOUND_LIST[1] + "//button[.//*[normalize-space(text())='{title}']]"
+
+    # Only for tests of the Resources card itself
+    RESOURCE_SEARCH_INPUT = (By.XPATH, f"//main//input[@placeholder='{RESOURCE_SEARCH}']")
+    RESULT_TITLES = "//ul[@aria-label='Matching resources']//button//*[contains(normalize-space(text()),'{text}')]"
+    REMOVE_ANY = (By.XPATH, "//main//button[starts-with(@aria-label,'Remove ')]")
+    CARD_BOX = (By.ID, "resources")
+    DRAWER_TITLED = DRAWER[1] + "[.//h2[normalize-space()='{title}']]"
+    DRAWER_PUBLICATION_TITLE = (By.XPATH, DRAWER[1] + "//input[@name='publicationTitle']")
+    DRAWER_PUBLICATION_DESCRIPTION = (By.XPATH, DRAWER[1] + "//textarea[@name='publicationDescription']")
