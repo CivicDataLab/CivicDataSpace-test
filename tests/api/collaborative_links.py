@@ -30,8 +30,8 @@ REFUSED = "You don't have permission to change this collaborative"
 
 # The pull requests behind events on a collaborative (API) and its Resources card (UI, needs the API one too).
 # TODO: fill in both numbers once the PRs exist; until then every test marked with these skips.
-TODO_BE_PR = "DataSpaceBackend#TODO"
-TODO_FE_PR = "DataSpaceFrontend#TODO"
+TODO_BE_PR = "DataSpaceBackend#407"
+TODO_FE_PR = "DataSpaceFrontend#605"
 needs_events_api = pytest.mark.deployed_pr(TODO_BE_PR)
 needs_resources_ui = pytest.mark.deployed_pr(TODO_FE_PR, site="HOME_URL_DEV")
 
