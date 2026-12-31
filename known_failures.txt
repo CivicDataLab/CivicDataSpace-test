@@ -10,8 +10,6 @@ tests/provider/functional/test_prv_func_101_dataset_wizard_validation.py::test_p
 tests/provider/functional/test_prv_func_101_dataset_wizard_validation.py::test_prv_func_101_13_description_counter_shows_over_limit  # DataSpaceFrontend#529
 tests/provider/functional/test_prv_func_101_dataset_wizard_validation.py::test_prv_func_101_14_over_limit_description_rejected_visibly  # DataSpaceFrontend#528
 tests/provider/functional/test_prv_func_202_aimodel_wizard_validation.py::test_prv_func_202d_timeout_bounds  # DataSpaceBackend#292
-tests/provider/functional/test_prv_func_209_publication_fields.py::test_prv_func_209e_contributor_is_added_and_removed  # intermittent in CI: contributor not listed after adding; passes locally
-tests/provider/functional/test_prv_func_209_publication_fields.py::test_prv_func_209f_details_are_saved_and_shown_in_review  # intermittent in CI: same contributor add step; passes locally
 tests/consumer/functional/test_con_auth_flows.py::TestValidationCopy  # DataSpaceKeycloakTheme#49
 tests/api/smoke/test_api_108_resource_schema_format_change.py::test_column_format_change_is_kept_or_refused  # DataSpaceBackend#347
 tests/provider/functional/test_prv_func_229_admin_page_outsider.py::test_prv_func_229a_admin_page_is_refused_to_an_account_without_admin_rights[5-viewer]  # DataSpaceFrontend#574
