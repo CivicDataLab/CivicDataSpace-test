@@ -76,6 +76,15 @@ def make_dataset_publishable(client, dataset_id, tags=("qa-matrix",)):
         "addUpdateDatasetMetadata")
 
 
+def make_event_publishable(client, event_id):
+    """The event's own name is kept."""
+    fields = {"id": event_id, "location": "Online", "startDate": "2030-01-01", "endDate": "2030-01-02",
+              "lumaEmbed": "https://lu.ma/embed/event/evt-zzauto/simple"}
+    done = _ok(gql(client, "mutation($i: UpdateEventInput!){ updateEvent(input:$i){ success errors { nonFieldErrors } } }",
+                   {"i": fields}), "updateEvent")
+    assert done["success"], done
+
+
 def make_use_case_publishable(client, use_case_id):
     sector, sdg = _taxonomy(client)
     add_logo(client, "UseCase", use_case_id)

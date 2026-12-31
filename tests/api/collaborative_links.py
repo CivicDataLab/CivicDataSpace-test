@@ -1,7 +1,8 @@
 # tests/api/collaborative_links.py
 #
-# Shared setup for the collaborative link tests (test_api_091..093): who calls,
-# the drafts they link, and reading a collaborative back as its owner.
+# Shared setup for the collaborative link tests (test_api_091..093, 172, 197 and
+# the Resources tests prv_func_290/291/314 and con_func_309): who calls, the records
+# they link, and reading a collaborative back as its owner.
 #
 # Accounts on dev (re-checked by `outsider()`): account 4 is admin of
 # test_org_4 (id 85) and editor of test_org_5 (id 86); account 2 is a member of
@@ -19,12 +20,28 @@ from contextlib import contextmanager
 
 import pytest
 
+from tests.api import publications as pub
+from tests.api import publish_ready
 from utils.provider_api import ProviderAPI
 
 OWNER, OUTSIDER = 4, 2
 ORG = "test_org_4"
 REFUSED = "You don't have permission to change this collaborative"
 
+# The pull requests behind events on a collaborative (API) and its Resources card (UI, needs the API one too).
+# TODO: fill in both numbers once the PRs exist; until then every test marked with these skips.
+TODO_BE_PR = "DataSpaceBackend#TODO"
+TODO_FE_PR = "DataSpaceFrontend#TODO"
+needs_events_api = pytest.mark.deployed_pr(TODO_BE_PR)
+needs_resources_ui = pytest.mark.deployed_pr(TODO_FE_PR, site="HOME_URL_DEV")
+
+# kind -> (list on the collaborative, link mutation suffix, its id argument and type)
+LINKS = {
+    "dataset": ("datasets", "DatasetToCollaborative", "datasetId", "UUID!"),
+    "usecase": ("useCases", "UsecaseToCollaborative", "usecaseId", "String!"),
+    "publication": ("publications", "PublicationToCollaborative", "publicationId", "UUID!"),
+    "event": ("events", "EventToCollaborative", "eventId", "UUID!"),
+}
 # kind -> (publish mutation suffix, its id argument and type)
 PUBLISH = {
     "dataset": ("Dataset", "datasetId", "UUID!"),
@@ -79,6 +96,24 @@ def draft(owner, kind, org=None):
         assert error is None, f"could not delete {kind} {record_id} from dev: {error}"
 
 
+def ready(owner, kind, org=None, name=None):
+    """A draft with everything publishing asks for; returns its id."""
+    name = name or title(kind)
+    if kind == "publication":
+        fields = pub.complete_fields(owner.client)
+        return pub.create(owner.client, org=org, **{**fields, "title": name})["id"]
+    record_id = owner.create_draft(kind, name, org)
+    if kind == "event":
+        publish_ready.make_event_publishable(owner.client, record_id)
+    elif kind == "dataset":
+        publish_ready.make_dataset_publishable(owner.client, record_id)
+    elif kind == "usecase":
+        publish_ready.make_use_case_publishable(owner.client, record_id)
+    else:
+        publish_ready.make_collaborative_publishable(owner.client, record_id)
+    return record_id
+
+
 def switch(owner, kind, record_id, publish=True):
     """Publish or unpublish a record; returns the whole body."""
     suffix, arg, gql_type = PUBLISH[kind]
@@ -86,6 +121,42 @@ def switch(owner, kind, record_id, publish=True):
     answer = ("success errors { nonFieldErrors } data { status }" if kind in WRAPPED else
               "__typename ... on Type%s { status } ... on OperationInfo { messages { message } }" % suffix)
     return owner.gql("mutation($r: %s){ %s%s(%s: $r){ %s } }" % (gql_type, verb, suffix, arg, answer), {"r": record_id})
+
+
+def set_published(owner, kind, record_id, publish=True):
+    body = switch(owner, kind, record_id, publish)
+    record = next(iter((body.get("data") or {}).values()), None) or {}
+    if kind in WRAPPED:
+        record = record.get("data") or {}
+    want = "PUBLISHED" if publish else "DRAFT"
+    assert record.get("status") == want, f"{kind} {record_id} did not become {want}: {body}"
+
+
+def remove(owner, kind, record_id, org=None):
+    switch(owner, kind, record_id, publish=False)  # deleting while published leaves it in search (DataSpaceBackend#396)
+    error = owner.delete(kind, record_id, org)
+    assert error is None, f"could not delete {kind} {record_id} from dev: {error}"
+
+
+@contextmanager
+def published(owner, kind, org=None, name=None):
+    """A published record made through the API, unpublished and deleted afterwards."""
+    record_id = ready(owner, kind, org, name)
+    try:
+        set_published(owner, kind, record_id)
+        yield record_id
+    finally:
+        remove(owner, kind, record_id, org)
+
+
+def link_mutation(kind):
+    _, suffix, arg, gql_type = LINKS[kind]
+    return ("mutation($c: String!, $r: %s){ add%s(collaborativeId: $c, %s: $r)"
+            "{ __typename ... on OperationInfo { messages { message } } } }" % (gql_type, suffix, arg))
+
+
+def connect(owner, collaborative_id, kind, record_id):
+    changed(owner, link_mutation(kind), {"c": collaborative_id, "r": record_id})
 
 
 @contextmanager
