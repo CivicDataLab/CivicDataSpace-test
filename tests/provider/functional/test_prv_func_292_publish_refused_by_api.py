@@ -21,20 +21,22 @@ pytestmark = pytest.mark.functional
 # The editor counts only content blocks with an id (publish_ready's summary has none).
 CONTENT = json.dumps({"version": 1, "blocks": [{"id": "b1", "type": "text", "html": "<p>zz-auto refused publish</p>"}]})
 
-# kind -> (page, dashboard path, dataset list mutation, what the API says is missing)
+# kind -> (page, dashboard path, dataset list mutation, what the API may say is missing)
 CASES = {
     "usecase": (CreateUsecasePage, "usecases", "updateUsecaseDatasets(useCaseId: $i, datasetIds: [])",
-                "Cannot publish yet: connect at least one dataset."),
+                ["Cannot publish yet: connect at least one dataset."]),
     "collaborative": (CreateCollaborativePage, "collaboratives",
                       "updateCollaborativeDatasets(collaborativeId: $i, datasetIds: [])",
-                      "Cannot publish yet: connect at least one dataset or use case."),
+                      # The second wording comes with events on a collaborative (DataSpaceFrontend#604).
+                      ["Cannot publish yet: connect at least one dataset or use case.",
+                       "Cannot publish yet: connect at least one dataset, use case, publication or event."]),
 }
 
 
 @pytest.mark.parametrize("kind", list(CASES))
 def test_prv_func_292_refused_publish_says_why_and_stays_a_draft(kind, driver, base_url, logged_in_provider,
                                                                  provider_api, cleanup, writable_org):
-    page_class, path, unlink, reason = CASES[kind]
+    page_class, path, unlink, reasons = CASES[kind]
     record_id = ready_draft(provider_api, kind, writable_org)
     cleanup.track(kind, record_id, writable_org)
     if kind == "usecase":
@@ -55,4 +57,4 @@ def test_prv_func_292_refused_publish_says_why_and_stays_a_draft(kind, driver, b
     field = KINDS[kind][1]
     status = provider_api.gql("query($i: ID!){ %s(pk: $i){ status } }" % field, {"i": record_id})["data"][field]["status"]
     assert status == "DRAFT", f"{kind} {record_id} is {status} after a refused Publish"
-    assert toast.strip() == reason, f"{kind} {record_id}: refused Publish showed {toast[:300]!r}, expected {reason!r}"
+    assert toast.strip() in reasons, f"{kind} {record_id}: refused Publish showed {toast[:300]!r}, expected {reasons}"
