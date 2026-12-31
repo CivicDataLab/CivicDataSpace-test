@@ -3,6 +3,7 @@
 # Collaborative wizard (About -> People -> Content -> Review & Publish):
 # required-field gating, subdomain and link validation, values kept across steps.
 
+import re
 import uuid
 
 import pytest
@@ -13,7 +14,8 @@ from pages.home_page import HomePage
 from tests.data.test_data import CollaborativeTestData
 
 ABOUT_MESSAGES = ["Add a description to continue", "Select at least one sector", "Select at least one SDG goal"]
-CONTENT_MESSAGE = "Add at least one dataset or use case to continue."
+# The second wording comes with the single Resources card (DataSpaceFrontend#604).
+CONTENT_MESSAGE = re.compile(r"Add at least one dataset( or use case|, use case, publication or event) to continue\.")
 RESERVED = "This subdomain is reserved. Choose another."
 
 
@@ -42,11 +44,12 @@ def test_prv_func_201a_required_fields_block_continue_and_publish(driver, base_u
 
     page.open_step("publish")
     review = page.page_text()
-    for msg in ABOUT_MESSAGES + [CONTENT_MESSAGE]:
+    for msg in ABOUT_MESSAGES:
         assert msg in review, f"Review & Publish does not list {msg!r}:\n{review}"
+    assert CONTENT_MESSAGE.search(review), f"Review & Publish does not ask for a connected item:\n{review}"
 
     page.press_publish()
-    assert page.is_text_shown(CONTENT_MESSAGE, timeout=5)
+    assert CONTENT_MESSAGE.search(page.page_text(timeout=5))
     assert "/edit/" in driver.current_url, "Publish Collaborative published an incomplete draft"
 
 
@@ -134,6 +137,6 @@ def test_prv_func_201f_unicode_values_persist_across_steps_and_reload(
 
     page.open_step("publish")
     review = page.page_text()
-    assert CONTENT_MESSAGE in review
+    assert CONTENT_MESSAGE.search(review), review
     for msg in ABOUT_MESSAGES:
         assert msg not in review, f"Review still lists {msg!r} after About was filled"
