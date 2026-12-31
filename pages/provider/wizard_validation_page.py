@@ -70,6 +70,12 @@ class WizardValidationPage(EditorWizardPage):
             EC.visibility_of_element_located(loc), message=f"The {label!r} field never rendered")
         return self
 
+    def wait_for_rich_text_editor(self, timeout: int = 30) -> "WizardValidationPage":
+        """Wait until the description's rich text editor has loaded: it arrives after the rest of the form."""
+        self.wait_with_timeout(timeout).until(
+            EC.visibility_of_element_located((By.CSS_SELECTOR, "main .ql-editor")), message="The rich text editor never loaded")
+        return self
+
     def has_message(self, text: str) -> bool:
         return self.message_box(text) is not None
 
