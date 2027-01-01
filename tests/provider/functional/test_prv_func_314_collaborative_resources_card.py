@@ -6,8 +6,8 @@
 # connected on save, and an empty form names what is missing; a published
 # collaborative shows its items but cannot change them; the drawer works from the
 # keyboard and fits a 390px phone; all four kinds made in the drawer reach the public page;
-# an event whose connect failed is kept and can be connected by search; a double press on Add
-# Event makes one event. Add Event is the event editor itself, in a frame.
+# Retry after a failed connect makes no second record; on a slow connection the drawer shows
+# it is busy, and pressing its button twice makes one record.
 # Making a use case (290) and a dataset (291) from the card have their own files.
 # Records are made through the API unless the test is about making one; all are
 # deleted at teardown.
@@ -19,7 +19,6 @@ import pytest
 from selenium.common.exceptions import TimeoutException
 from selenium.webdriver import ActionChains
 from selenium.webdriver.common.by import By
-from selenium.webdriver.common.keys import Keys
 
 from locators.provider.create_collaborative_locators import CreateCollaborativeLocators as L
 from pages.provider.create_collaborative_page import CreateCollaborativePage
@@ -29,31 +28,16 @@ from tests.api.publications import PDF_BYTES
 from tests.data.test_data import CollaborativeTestData
 
 pytestmark = [pytest.mark.functional, links.needs_resources_ui]
-# Add Event became the event editor itself, shown in the drawer.
-needs_event_editor = pytest.mark.deployed_pr("DataSpaceFrontend#615", site="HOME_URL_DEV")
-CLOSE_EDITOR = (By.CSS_SELECTOR, "a[aria-label='Close editor']")
 
 LUMA = "https://lu.ma/embed/event/evt-zzauto/simple"
-
-
-def make_event(driver, page, name, publish=True):
-    """Add Event: fill its editor in the drawer, publish it there, and close it."""
-    page.open_new("Add Event")
-    with page.in_editor():
-        editor = EventEditorPage(driver)
-        editor.fill(name, "zz-auto Hall", "2030-01-01", "2030-01-02", LUMA)
-        editor.continue_to_review()
-        if publish:
-            editor.publish()
-        page.js_click(CLOSE_EDITOR)
-    page.wait_for_no_drawer(60)
-
-
 # choice in Add Resource -> (kind, its submit button, what an empty form asks for)
 FORMS = {
     "Add Publication": ("publication", "Add Publication", [
         "Upload a file.", "Enter a publication title.", "Enter a description.", "Select a publication type.",
         "Select at least one sector.", "Select at least one geography."]),
+    "Add Event": ("event", "Create & Add Event", [
+        "Name is required.", "Location is required.", "Start date is required.", "End date is required.",
+        "A Luma embed is required."]),
     "Create Use Case": ("usecase", "Create & Add Use Case", [
         "Upload a thumbnail image.", "Enter a use case title.", "Add the content.", "Select at least one sector.",
         "Select at least one SDG goal.", "Connect at least one dataset."]),
@@ -174,11 +158,11 @@ def test_prv_func_314d_new_publication_is_published_and_connected(
     assert got == {"title": new_name, "description": description, "sectors": [sector_name], "geographies": ["India"], "files": 1}
 
 
-@needs_event_editor
 def test_prv_func_314e_new_event_is_published_and_connected(
         driver, open_content, draft, new_name, provider_api, writable_org):
-    page = open_content(draft)
-    make_event(driver, page, new_name)
+    page = open_content(draft).open_new("Add Event")
+    EventEditorPage(driver).fill(new_name, "zz-auto Hall", "2030-01-01", "2030-01-02", LUMA)  # same fields as the editor
+    page.submit_drawer("Create & Add Event").wait_for_no_drawer(60)
     assert page.is_connected("Events", new_name), f"{new_name!r} is not listed under Events after it was made"
     record = connected_record(provider_api, draft, "event", writable_org, "name location startDate endDate")
     got = [record["name"], record["location"], record["startDate"][:10], record["endDate"][:10]]
@@ -200,7 +184,6 @@ def test_prv_func_314f_published_collaborative_is_read_only(open_content, provid
             links.remove(provider_api, "collaborative", cid, writable_org)
 
 
-@needs_event_editor
 def test_prv_func_314g_drawer_works_from_the_keyboard(open_content, draft):
     page = open_content(draft)
     page.tab_to("Add Resource").press_enter()
@@ -210,14 +193,11 @@ def test_prv_func_314g_drawer_works_from_the_keyboard(open_content, draft):
 
     page.press_enter().wait_for_drawer("Add Resource")
     page.tab_to("Add Event").press_enter()
-    # Inside the editor it is the editor's own X, reached and pressed by keyboard.
-    with page.in_editor():
-        page.wait.until(lambda d: d.find_elements(*CLOSE_EDITOR))[0].send_keys(Keys.ENTER)
-    page.wait_for_no_drawer(30)
-    assert page.focused_text() == "Add Resource", f"closing the editor left the focus on {page.focused_text()!r}"
+    page.wait_for_drawer("Add Event")
+    page.press_escape().wait_for_no_drawer()
+    assert page.focused_text() == "Add Resource", f"Escape left the focus on {page.focused_text()!r}"
 
 
-@needs_event_editor
 def test_prv_func_314h_card_and_drawers_fit_a_phone(open_content, draft, provider_api, writable_org):
     name = f"zzauto{uuid.uuid4().hex[:8]} event with a long name that has to wrap or be cut on a narrow phone screen"
     with links.published(provider_api, "event", writable_org, name) as event:
@@ -230,21 +210,12 @@ def test_prv_func_314h_card_and_drawers_fit_a_phone(open_content, draft, provide
         page.press_escape().wait_for_no_drawer()
         for choice in page.DRAWERS:
             page.open_new(choice)
-            if choice == "Add Event":
-                with page.in_editor():
-                    page.wait.until(lambda d: d.find_elements(*CLOSE_EDITOR))
-                    extra = page.driver.execute_script("return document.documentElement.scrollWidth - innerWidth")
-                    problems[choice] = [f"the editor is {extra}px too wide"] if extra > 1 else []
-                    page.js_click(CLOSE_EDITOR)
-                page.wait_for_no_drawer(30)
-                continue
             problems[choice] = page.sideways_overflow()
             page.press_escape().wait_for_no_drawer()
     problems = {where: found for where, found in problems.items() if found}
     assert not problems, f"wider than a 390px screen: {problems}"
 
 
-@needs_event_editor
 @pytest.mark.timeout(600)
 def test_prv_func_314i_all_four_kinds_from_the_drawer_to_the_public_page(
         driver, base_url, open_content, provider_api, writable_org, sector_name, sample_csv_path, sample_logo_path, tmp_path):
@@ -266,7 +237,9 @@ def test_prv_func_314i_all_four_kinds_from_the_drawer_to_the_public_page(
         page.open_new("Add Publication")
         page.fill_new_publication(names["Publications"], "zz-auto publication", sector_name, "India", str(pdf))
         page.submit_drawer("Add Publication").wait_for_no_drawer(90)
-        make_event(driver, page, names["Events"])
+        page.open_new("Add Event")
+        EventEditorPage(driver).fill(names["Events"], "zz-auto Hall", "2030-01-01", "2030-01-02", LUMA)
+        page.submit_drawer("Create & Add Event").wait_for_no_drawer(60)
         page.open_new("Create Use Case")
         page.fill_new_usecase(names["Use Cases"], "zz-auto use case", sector_name, CollaborativeTestData.SDG_GOALS, dataset, sample_logo_path)
         page.submit_drawer("Create & Add Use Case").wait_for_no_drawer(90)
@@ -312,42 +285,44 @@ FAIL_ONCE = """(() => {
 })();"""
 
 
-@needs_event_editor
-def test_prv_func_314j_a_failed_connect_keeps_the_event_to_connect_by_search(
+def test_prv_func_314j_retry_after_a_failed_connect_makes_no_second_event(
         driver, open_content, draft, new_name, provider_api, writable_org):
-    """The event is made and published, then connecting it fails: it is kept, and connects from the search box."""
+    """The event is made and published, then connecting it fails: Retry must connect that event, not make another."""
     driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {"source": FAIL_ONCE})
-    page = open_content(draft)
+    page = open_content(draft).open_new("Add Event")
+    EventEditorPage(driver).fill(new_name, "zz-auto Hall", "2030-01-01", "2030-01-02", LUMA)
     driver.execute_script("window.zzFailWord = 'addEventToCollaborative'")
-    make_event(driver, page, new_name)
+    page.submit_drawer("Create & Add Event")
     page.wait_with_timeout(40).until(lambda d: d.execute_script("return window.zzFailed"),
                                      message="the connect request was never made")
-    page.wait_with_timeout(20).until(lambda d: "saved but not connected" in page.get_page_text(),
-                                     message="nothing says the event was not connected")
+    assert page.drawer_shows(["Retry"], timeout=20) == [], f"no Retry after a failed connect: {page.drawer_text()[:400]!r}"
     assert linked(provider_api, draft, "event") == [], "the event was connected although the request failed"
 
-    provider_api.wait_until_searchable("event", new_name)
-    page.connect_item("Events", new_name, search=new_name.split()[0])
+    page.submit_drawer("Retry").wait_for_no_drawer(60)
+    assert page.is_connected("Events", new_name), f"{new_name!r} is not listed after Retry"
     connected_record(provider_api, draft, "event", writable_org, "name")
     made = [r for r in provider_api.listing("event", writable_org)["data"] if r.get("name") == new_name]
-    assert len(made) == 1, f"there is more than one event: {made}"
+    assert len(made) == 1, f"Retry made a second event: {made}"
 
 
-@needs_event_editor
-def test_prv_func_314k_two_presses_on_add_event_make_one_event(
-        open_content, draft, provider_api, writable_org):
-    """A double press on the choice opens one editor and connects one event."""
-    page = open_content(draft).open_resource_chooser()
-    choice = page.driver.find_element(By.XPATH, L.CHOICE.format(name="Add Event"))
-    ActionChains(page.driver).double_click(choice).perform()
-    with page.in_editor():
-        page.wait.until(lambda d: d.find_elements(*CLOSE_EDITOR))
-        page.js_click(CLOSE_EDITOR)
-    page.wait_for_no_drawer(60)
+def test_prv_func_314k_slow_connection_two_presses_make_one_event(
+        driver, open_content, draft, new_name, provider_api, writable_org):
+    """On a 3G-like connection the card loads, and a double press on the drawer's button makes and connects one event."""
+    page = open_content(draft).open_new("Add Event")
+    EventEditorPage(driver).fill(new_name, "zz-auto Hall", "2030-01-01", "2030-01-02", LUMA)
+    button = driver.find_element(By.XPATH, "//*[@role='dialog']//button[normalize-space()='Create & Add Event']")
+    driver.set_network_conditions(offline=False, latency=560, download_throughput=180_000, upload_throughput=84_000)
     try:
-        page.wait_with_timeout(30).until(lambda d: linked(provider_api, draft, "event"))
-        made = linked(provider_api, draft, "event")
-        assert len(made) == 1, f"two presses connected {made}"
+        driver.execute_script("arguments[0].scrollIntoView({block: 'center'})", button)
+        ActionChains(driver).double_click(button).perform()
+        busy = driver.execute_script("return [arguments[0].disabled || arguments[0].getAttribute('aria-disabled') === 'true',"
+                                     " arguments[0].innerText]", button)
+        assert busy[0], f"the button still looks ready while the event is being made: {busy}"
+        page.wait_for_no_drawer(90)
+        assert page.is_connected("Events", new_name, timeout=30), f"{new_name!r} is not listed under Events"
+        page.reload()
+        assert page.is_connected("Events", new_name, timeout=60), f"{new_name!r} is not shown after a slow reload"
     finally:
-        for event in linked(provider_api, draft, "event"):
-            links.remove(provider_api, "event", event, writable_org)
+        driver.delete_network_conditions()
+    made = [r for r in provider_api.listing("event", writable_org)["data"] if r.get("name") == new_name]
+    assert len(made) == 1, f"two presses made {len(made)} events: {made}"
