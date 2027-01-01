@@ -7,6 +7,7 @@
 # through the API and removed by the admin.
 
 import pytest
+from selenium.common.exceptions import TimeoutException
 
 from pages.provider.listing_table_page import ListingTablePage
 from pages.provider.review_page import ReviewPage
@@ -28,9 +29,16 @@ def _listed(driver, base_url, slug, name):
 
 
 def _wait_for_row_buttons(table, name, expected):
-    table.wait_with_timeout(30).until(
-        lambda d: table.row_buttons(name) == expected,
-        message=f"{name!r} offers {table.row_buttons(name)}, expected {expected}")
+    seen = []
+
+    def matches(_):
+        seen[:] = table.row_buttons(name, wait=0)
+        return seen == expected
+
+    try:
+        table.wait_with_timeout(30).until(matches)
+    except TimeoutException:
+        raise AssertionError(f"{name!r} offers {seen}, expected {expected}") from None
 
 
 def test_prv_func_320a_editor_while_in_review_and_withdraw(driver, base_url, team):
@@ -49,7 +57,7 @@ def test_prv_func_320a_editor_while_in_review_and_withdraw(driver, base_url, tea
         page.wait_for_button("Withdraw")
         page.wait_for_text("In review")
         assert page.publish_buttons() == [], page.publish_buttons()
-        assert not page.has_button("Save draft"), "A pending event can still be saved from the Review step"
+        assert not page.has_button("Save Changes"), "A pending event can still be saved from the Review step"
         driver.get(driver.current_url.rsplit("/", 1)[0] + "/details")
         page.wait_for_text("is in review, so your edits will not be saved")
 
@@ -70,7 +78,7 @@ def test_prv_func_320b_editor_cannot_touch_a_live_item(driver, base_url, team):
         page = ReviewPage(driver).open_event_review(base_url, slug, event.id)
         page.wait_for_text("Only an organisation admin can change or unpublish it")
         assert page.publish_buttons() == [], page.publish_buttons()
-        assert not page.has_button("Submit for review") and not page.has_button("Save draft")
+        assert not page.has_button("Submit for review") and not page.has_button("Save Changes")
 
         # By the sidebar, so the row is not judged before the app knows who may publish here.
         page.follow_nav_link("events")
@@ -90,6 +98,7 @@ def test_prv_func_320c_admin_keeps_publish_and_gets_approve(driver, base_url, te
         page.wait_for_button("Publish")
         assert page.publish_buttons() == ["Publish"], page.publish_buttons()
         assert not page.has_button("Submit for review")
+        assert page.has_button("Save Changes"), "The admin cannot save a draft from the Review step"
 
         ok(review.submit(editor, event), f"submitting event {event.id}")
         driver.refresh()
