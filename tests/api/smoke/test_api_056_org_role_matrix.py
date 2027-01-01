@@ -31,6 +31,8 @@ EXPECT = {  # what each role may do with an org's drafts
     "editor": {"create": True, "update": True, "delete": False, "list": True},
     "outsider": {"create": False, "update": False, "delete": False, "list": False},
 }
+# Draft use cases and collaboratives are listed only to members who may change them (DataSpaceBackend#411)
+EDITORS_ONLY_DRAFTS = {"usecase", "collaborative"}
 UPDATE = {
     "dataset": ("mutation($i: UpdateDatasetInput!){ updateDataset(updateDatasetInput:$i){ __typename } }",
                 lambda rid, title: {"i": {"dataset": rid, "title": title}}),
@@ -108,5 +110,7 @@ def test_api_056_org_role_matrix(accounts, kind, role, action):
             admin.delete(kind, rid, org)
 
     expected = EXPECT[role][action]
+    if (role, action) == ("viewer", "list") and kind in EDITORS_ONLY_DRAFTS:
+        expected = False
     assert allowed == expected, (
         f"{role} {'could not' if expected else 'could'} {action} a {kind} draft in {org}")
