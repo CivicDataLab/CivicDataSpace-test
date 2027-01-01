@@ -4,8 +4,10 @@
 #   - DataSpaceBackend#310: a draft missing a file, description, sector or tag is
 #     refused with what is missing, and stays a draft (the license has a default,
 #     so "choose a license" cannot be reached through the API).
-#   - Only the dataset's creator, an org admin/editor or an editor grant may
-#     publish or unpublish: an org viewer and an outsider are refused both ways.
+#   - Only an org admin may publish or unpublish an organization's dataset: a
+#     viewer and an outsider are refused both ways, and so is an editor, who
+#     submits it for review (test_api_func_011). Until the backend with the
+#     review flow is deployed, the creator, editors and editor grants may too.
 #   - A published dataset is locked: updateDataset and addUpdateDatasetMetadata
 #     are refused until it is unpublished, then the same save goes through.
 # Accounts as in api_056: 4 admin of test_org_4 and editor of test_org_5, 5 admin
@@ -19,6 +21,7 @@ import pytest
 
 from tests.api.aimodel_files import account, delete, unique_name
 from tests.api.publish_ready import make_dataset_publishable
+from tests.api.review import assert_refused, review_flow_live
 
 pytestmark = [pytest.mark.api, pytest.mark.smoke]
 
@@ -33,7 +36,6 @@ LOCKED_SAVES = {
 MISSING = ["add at least one resource", "add a description", "select at least one sector", "add at least one tag"]
 ROLES = {"viewer": (5, "test_org_4"), "outsider": (2, "test_org_4"), "editor": (4, "test_org_5")}  # role -> (caller, org)
 ADMINS = {"test_org_4": 4, "test_org_5": 5}
-DENIED = "permission to publish/unpublish"
 
 _accounts = {}
 
@@ -101,6 +103,13 @@ def test_api_160b_publish_and_unpublish_follow_the_org_role(drafts, role):
     caller = _api(caller_n)
     try:
         body = caller.gql(PUBLISH, {"d": dataset_id})
+        if role == "editor" and review_flow_live(caller):
+            assert_refused(body, "publish by an org editor")
+            assert _status(admin, dataset_id)["status"] == "DRAFT", "the refused editor's publish went through"
+            assert "errors" not in admin.gql(PUBLISH, {"d": dataset_id})
+            assert_refused(caller.gql(UNPUBLISH, {"d": dataset_id}), "unpublish by an org editor")
+            assert _status(admin, dataset_id)["status"] == "PUBLISHED", "the refused editor's unpublish went through"
+            return
         if role == "editor":
             assert "errors" not in body, f"an org editor could not publish: {body['errors']}"
             assert _status(admin, dataset_id)["status"] == "PUBLISHED"
@@ -108,11 +117,11 @@ def test_api_160b_publish_and_unpublish_follow_the_org_role(drafts, role):
             assert "errors" not in body, f"an org editor could not unpublish: {body['errors']}"
             assert _status(admin, dataset_id)["status"] == "DRAFT"
             return
-        assert DENIED in json.dumps(body.get("errors")), f"publish by an org {role} was not refused: {body}"
+        assert_refused(body, f"publish by an org {role}", top_level=True)
         assert _status(admin, dataset_id)["status"] == "DRAFT", f"publish by an org {role} was refused but went through"
         assert "errors" not in admin.gql(PUBLISH, {"d": dataset_id})
         body = caller.gql(UNPUBLISH, {"d": dataset_id})
-        assert DENIED in json.dumps(body.get("errors")), f"unpublish by an org {role} was not refused: {body}"
+        assert_refused(body, f"unpublish by an org {role}", top_level=True)
         assert _status(admin, dataset_id)["status"] == "PUBLISHED", f"unpublish by an org {role} was refused but went through"
     finally:
         admin.gql(UNPUBLISH, {"d": dataset_id})
