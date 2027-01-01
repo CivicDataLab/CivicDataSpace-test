@@ -1,7 +1,8 @@
 # tests/provider/functional/test_prv_func_315_collaborative_draft_preview.py
 #
 # Preview Collaborative on a draft's Review & Publish step (DataSpaceFrontend#608): its
-# owner sees the draft's public page, and the same link answers 404 without a session.
+# owner sees the draft's public page, and the same link answers 404 without a session
+# and to a signed-in admin of another organization (DataSpaceBackend#411).
 
 import uuid
 
@@ -10,17 +11,26 @@ import requests
 from selenium.webdriver.common.by import By
 
 from pages.provider.create_collaborative_page import CreateCollaborativePage
+from pages.provider.route_i_page import RouteIPage
 from tests.api import collaborative_links as links
 
 pytestmark = pytest.mark.functional
 
 PREVIEW = (By.XPATH, "//a[normalize-space()='Preview Collaborative']")
 HEADING = (By.CSS_SELECTOR, "main h1")
+ROLES = "{ me { email organizationMemberships { role { name } organization { name } } } }"
+SESSION = "const done = arguments[0]; fetch('/api/auth/session').then(r => r.json()).then(s => done(s?.user?.email), e => done(String(e)))"
+STATUS = "const done = arguments[0]; fetch(location.href).then(r => done(r.status), e => done(String(e)))"
 SECRET = "qa-matrix publish check"  # the description links.ready gives the draft
 
 
 def test_prv_func_315_owner_previews_a_draft_and_nobody_else_can(
-        driver, base_url, logged_in_provider, provider_api, writable_org):
+        driver, base_url, logged_in_provider, provider_api, writable_org, outsider):
+    other = links.account(outsider).gql(ROLES)["data"]["me"]
+    roles = {m["organization"]["name"]: m["role"]["name"] for m in other["organizationMemberships"]}
+    assert writable_org not in roles and "admin" in roles.values(), (
+        f"account {outsider} must be an admin elsewhere with no role in {writable_org}, has {roles}")
+
     name = f"zz-auto-preview-{uuid.uuid4().hex[:8]}"
     cid = links.ready(provider_api, "collaborative", writable_org, name)
     try:
@@ -51,5 +61,16 @@ def test_prv_func_315_owner_previews_a_draft_and_nobody_else_can(
         # The 404 page repeats its own address, which holds the title; look for text only the draft has.
         assert SECRET not in anonymous.text, f"{href} gives the draft's description to an anonymous visitor"
         assert name not in anonymous.text.replace(href.rsplit("/", 1)[-1], ""), f"{href} names the draft to an anonymous visitor"
+
+        RouteIPage(driver).sign_in_as(base_url, outsider)
+        driver.get(href)
+        wait.until(lambda d: name in text() or "Page not found" in text(),
+                   message=f"{href} shows account {outsider} neither the draft nor a 404")
+        # Without a live session this would only repeat the anonymous check.
+        signed_in = driver.execute_async_script(SESSION)
+        assert (signed_in or "").lower() == other["email"].lower(), f"the browser is not signed in as account {outsider}"
+        assert SECRET not in driver.page_source, f"{href} gives the draft to account {outsider}, an admin of another organization"
+        status = driver.execute_async_script(STATUS)
+        assert status == 404, f"{href} answers {status} to account {outsider}, an admin of another organization"
     finally:
         links.remove(provider_api, "collaborative", cid, writable_org)
