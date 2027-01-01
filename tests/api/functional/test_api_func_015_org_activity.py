@@ -77,8 +77,14 @@ def test_api_func_015_refusals(ctx, anon_graphql_client, name):
                              ("an anonymous caller", anon_graphql_client, slug),
                              ("an admin with no organisation header", ctx["admin"], None)):
         body = log.read(caller, query, org)
-        assert_refused(body, f"{who} reading {name}", permission=False, top_level=True)
+        assert_refused(body, f"{who} reading {name}", top_level=True)
         assert not any((body.get("data") or {}).values()), f"{who} was refused {name} but given data: {body}"
+
+
+def test_api_func_015_unknown_timezone_is_refused(ctx):
+    for query in (log.LIST, log.CSV):
+        body = log.read(ctx["admin"], query, ctx["slug"], {"f": {"timezone": "Nowhere/City"}})
+        assert_refused(body, "an unknown timezone", permission=False, top_level=True)
 
 
 def test_api_func_015_another_organisation_sees_none_of_it(ctx):

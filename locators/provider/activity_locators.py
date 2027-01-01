@@ -10,7 +10,8 @@ from selenium.webdriver.common.by import By
 class ActivityLocators:
     ADMINS_ONLY = "Only organisation admins can see the activity log."
     ALL_TAB = (By.XPATH, "//main//button[@role='tab' and normalize-space()='All members']")
-    MEMBER_LINK = "//main//table//tbody//a[contains(@href,'member={member_id}')]"
+    MEMBER_LINK = ("//main//table//tbody//a[substring(@href, string-length(@href) - string-length('member={member_id}') + 1)"
+                   "='member={member_id}']")
     BACK = (By.XPATH, "//main//a[normalize-space()='Back to all members']")
     HEADERS = (By.XPATH, "//main//table//thead//th")
     DOWNLOAD = (By.XPATH, "//main//button[normalize-space()='Download CSV']")
