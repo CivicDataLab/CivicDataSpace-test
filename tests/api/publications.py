@@ -31,6 +31,10 @@ def gql(client, query, variables=None, org=None):
         client.endpoint, json={"query": query, "variables": variables or {}}, headers=headers, timeout=60,
     )
     is_mutation = query.lstrip().startswith("mutation")
+    if is_mutation:
+        # A kept-alive connection may already be closed by the server, and a mutation
+        # that fails on it cannot be sent again safely. Start it on a fresh one.
+        client.session.close()
     try:
         resp = post()
     except requests.ConnectionError:
