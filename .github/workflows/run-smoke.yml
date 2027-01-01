@@ -349,6 +349,8 @@ jobs:
         tests/api/functional/test_api_func_006_resource_upload_matrix.py
         tests/api/functional/test_api_func_007_prompt_dataset_matrix.py
         tests/api/functional/test_api_func_008_consumer_visibility.py
+        tests/api/functional/test_api_func_011_review_lifecycle.py
+        tests/api/functional/test_api_func_012_review_roles_and_side_doors.py
       HOME_URL_DEV: ${{ secrets.HOME_URL_DEV }}
       TEST_EMAIL_1: ${{ secrets.TEST_EMAIL_1 }}
       TEST_PASSWORD_1: ${{ secrets.TEST_PASSWORD_1 }}
@@ -583,7 +585,7 @@ jobs:
           fi
 
   # Field-combination tests (tests/api/functional/*_matrix, consumer visibility).
-  # Split out of api-smoke and in two halves because every GraphQL call is a
+  # Split out of api-smoke and into legs because every GraphQL call is a
   # POST and dev allows 1000 POSTs/hour per client IP; one runner running all
   # of them gets refused near the end. Each matrix leg is a separate runner,
   # so a separate IP and a fresh allowance. Kept out of api-smoke so the
@@ -608,6 +610,13 @@ jobs:
               tests/api/functional/test_api_func_006_resource_upload_matrix.py
               tests/api/functional/test_api_func_007_prompt_dataset_matrix.py
               tests/api/functional/test_api_func_008_consumer_visibility.py
+          # The publish review flow: a leg each, both are POST-heavy.
+          - name: review-lifecycle
+            files: >-
+              tests/api/functional/test_api_func_011_review_lifecycle.py
+          - name: review-roles
+            files: >-
+              tests/api/functional/test_api_func_012_review_roles_and_side_doors.py
     name: api-matrix (${{ matrix.part.name }})
     env: *api_env
 
