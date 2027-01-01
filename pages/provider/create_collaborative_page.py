@@ -3,6 +3,7 @@
 import os
 import re
 import sys
+from contextlib import contextmanager
 
 from selenium.common.exceptions import TimeoutException
 from selenium.webdriver import Keys
@@ -210,6 +211,18 @@ class CreateCollaborativePage(EditorWizardPage):
     def open_new(self, choice: str):
         """Open the form behind a choice of Add Resource, e.g. "Add Event"."""
         return self.choose_resource(choice).wait_for_drawer(self.DRAWERS[choice])
+
+    # Add Event is the event editor itself, in a frame (DataSpaceFrontend#615)
+    @contextmanager
+    def in_editor(self, title: str = "Add Event"):
+        """Work inside the drawer's editor; the block is left back on the card's page."""
+        self.wait_with_timeout(60).until(
+            EC.frame_to_be_available_and_switch_to_it((By.CSS_SELECTOR, f"iframe[title='{title}']")),
+            message=f"The {title!r} drawer never showed its editor")
+        try:
+            yield self
+        finally:
+            self.driver.switch_to.default_content()
 
     def fill_new_publication(self, title: str, description: str, sector: str, geography: str, path_to_file: str):
         """Date, license and the signed-in user as contributor are already filled in."""
