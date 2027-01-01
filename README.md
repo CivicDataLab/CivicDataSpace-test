@@ -282,6 +282,9 @@ Publish review (only an organisation's admins publish; editors submit for review
 - **PRV_FUNC_320**: what each role sees while an item waits or is live, and the Reviews page
 - **API_198**: the helpers' own tests (no network)
 
+Unpublish requests (an editor asks an admin to take a live item down) are **API_FUNC_013** (request, decline, withdraw,
+approve and the refusals, per kind) and **PRV_FUNC_321** (the browser journey); they wait for `BE_UNPUB_PR` / `FE_UNPUB_PR`.
+
 All but API_198 skip until the pull requests named by `BE_PR` / `FE_PR` in `tests/api/review.py` are deployed. They need
 accounts 4 and 5, with the roles listed in `.env.example`. API_160, 170 and 180 expect an editor to be refused once the
 backend reports the review flow, and to publish before that.
