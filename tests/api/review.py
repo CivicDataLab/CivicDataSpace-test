@@ -95,7 +95,9 @@ def assert_refused(body, what, permission=True, top_level=False):
     """`permission`: the reason must say so. `top_level`: it must be a GraphQL error, as the review calls promise."""
     reason = refusal(body)
     assert reason is not None, f"{what} was not refused: {body}"
-    assert not permission or "permission" in reason.lower(), f"{what} was refused for another reason: {reason}"
+    # A dataset delete is refused by the older role rule first, in its own words.
+    named = "permission" in reason.lower() or "required role" in reason.lower()
+    assert not permission or named, f"{what} was refused for another reason: {reason}"
     assert not top_level or body.get("errors"), f"{what} was refused as data, not as a GraphQL error: {body}"
 
 
