@@ -70,12 +70,17 @@ def test_anon_without_include_public_still_sees_published_rows(anon_graphql_clie
     A regression that makes `includePublic` change this caller's result
     would mean the anon fallback branch is no longer always-PUBLISHED.
     """
-    without = anon_graphql_client.query(
-        f"{{ {query_name}(limit: 50) {{ totalItemsCount data {{ id status }} }} }}"
-    )[query_name]
-    with_flag = anon_graphql_client.query(
-        f"{{ {query_name}(includePublic: true, limit: 50) {{ totalItemsCount data {{ id }} }} }}"
-    )[query_name]
+    # Tests running alongside publish and unpublish their own records, so a count can change between
+    # the two reads. Read both again; a real difference is still there on the third try.
+    for _ in range(3):
+        without = anon_graphql_client.query(
+            f"{{ {query_name}(limit: 50) {{ totalItemsCount data {{ id status }} }} }}"
+        )[query_name]
+        with_flag = anon_graphql_client.query(
+            f"{{ {query_name}(includePublic: true, limit: 50) {{ totalItemsCount data {{ id }} }} }}"
+        )[query_name]
+        if without["totalItemsCount"] == with_flag["totalItemsCount"]:
+            break
     assert without["totalItemsCount"] > 0, f"{query_name}: expected published rows on dev"
     assert without["totalItemsCount"] == with_flag["totalItemsCount"], (
         f"{query_name}: includePublic changed anon's result "
