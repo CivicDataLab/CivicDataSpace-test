@@ -21,8 +21,8 @@ from tests.api.aimodel_files import account, upload
 from tests.api.smoke.test_api_056_org_role_matrix import UPDATE
 
 # TODO: fill in both numbers once the pull requests exist; until then every test marked with these skips.
-BE_PR = "DataSpaceBackend#0000"
-FE_PR = "DataSpaceFrontend#0000"
+BE_PR = "DataSpaceBackend#414"
+FE_PR = "DataSpaceFrontend#611"
 needs_review_api = pytest.mark.deployed_pr(BE_PR)
 needs_review_ui = pytest.mark.deployed_pr(FE_PR, site="HOME_URL_DEV")
 
