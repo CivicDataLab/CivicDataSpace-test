@@ -10,7 +10,7 @@ class ReviewLocators:
     # The control's buttons and the page's own Publish / Unpublish, by exact label.
     BUTTON = "//button[normalize-space()='{label}']"
     # Whatever could publish or unpublish: "Publish", "Publish Dataset", "Published", "Unpublish".
-    PUBLISH_BUTTONS = (By.XPATH, "//button[starts-with(normalize-space(),'Publish') or starts-with(normalize-space(),'Unpublish')]")
+    PUBLISH_BUTTONS = (By.XPATH, "//button[normalize-space()='Publish' or starts-with(normalize-space(),'Publish ') or starts-with(normalize-space(),'Unpublish')]")
     # The innermost element holding the sentence: React splits "This {noun} is ..." into several text nodes.
     TEXT = "//main//*[contains(normalize-space(.),\"{text}\") and not(.//*[contains(normalize-space(.),\"{text}\")])]"
     TOAST = "//*[normalize-space(text())='{text}']"
