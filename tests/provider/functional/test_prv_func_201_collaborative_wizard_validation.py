@@ -99,7 +99,10 @@ def test_prv_func_201d_external_link_rejects_invalid_url(driver, base_url, test_
 def test_prv_func_201e_invalid_external_link_not_saved(driver, base_url, test_credentials, delete_draft_after):
     page = new_draft(driver, base_url, test_credentials, delete_draft_after)
     page.enter_platform_url("not a url")
-    page.reload()
+    page.wait_until_synced(confirm=False)
+    assert "Unsaved changes" in page.page_text(), "a refused save must not read as saved"
+    driver.refresh()
+    page.wait_until_synced(confirm=False)
     page.page_text()
     assert page.get_platform_url_value() == "", f"Invalid link persisted: {page.get_platform_url_value()!r}"
 
