@@ -206,11 +206,11 @@ class ListingTablePage(BasePage):
             return False
 
     def row_action(self, title: str, action: str) -> "ListingTablePage":
-        """Click a row's 'Edit', 'Unpublish' or 'Delete' button."""
+        """Click a row's 'Edit', 'Unpublish', 'Delete' or 'Request unpublish' button (the last opens a note dialog)."""
         row = (By.XPATH, L.ROW_BY_TITLE.format(title=title))
         button = (By.XPATH, L.ROW_BY_TITLE.format(title=title) + "//button[starts-with(normalize-space(.),'%s')]" % action)
         self.wait_with_timeout(20).until(EC.visibility_of_element_located(row), message=f"No row titled {title!r}")
-        self.click_until(button, EC.visibility_of_element_located(L.DIALOG) if action != "Edit" else (lambda d: "/edit" in d.current_url),
+        self.click_until(button, EC.any_of(EC.visibility_of_element_located(L.DIALOG), EC.visibility_of_element_located((By.XPATH, "//*[@role='dialog']//textarea"))) if action != "Edit" else (lambda d: "/edit" in d.current_url),
                          message=f"'{action}' on {title!r} had no effect")
         return self
 
