@@ -25,6 +25,11 @@ BE_PR = "DataSpaceBackend#414"
 FE_PR = "DataSpaceFrontend#611"
 needs_review_api = pytest.mark.deployed_pr(BE_PR)
 needs_review_ui = pytest.mark.deployed_pr(FE_PR, site="HOME_URL_DEV")
+# Unpublish requests came after the review flow, in their own pull requests (same TODO).
+BE_UNPUB_PR = "DataSpaceBackend#0000"
+FE_UNPUB_PR = "DataSpaceFrontend#0000"
+needs_unpublish_api = pytest.mark.deployed_pr(BE_UNPUB_PR)
+needs_unpublish_ui = pytest.mark.deployed_pr(FE_UNPUB_PR, site="HOME_URL_DEV")
 
 ORG, ADMIN, EDITOR = "test_org_5", 5, 4
 VIEWER_ORG, VIEWER_ORG_ADMIN, VIEWER = "test_org_4", 4, 5
@@ -60,6 +65,7 @@ DELETE = {  # kind -> (mutation, variable type, selection)
 
 REVIEW = ("id itemType itemId itemTitle datasetId state note submittedByName submittedAt "
           "reviewedByName reviewedAt")
+UNPUB_REVIEW = REVIEW + " action requestNote"  # only a backend with unpublish requests has these two
 
 FAILED = "... on OperationInfo { messages { message } }"
 
@@ -350,18 +356,25 @@ def send_back(api, review_id, org, note):
                    {"r": review_id, "n": note}, api._owner(org))
 
 
-def access_body(api, record):
-    return api.gql("query($t: ReviewItemType!, $i: String!){ publishAccess(itemType: $t, itemId: $i){ canPublish review { %s } } }" % REVIEW,
+def request_unpublish(api, record, note):
+    """An editor asks an admin to take a live item down."""
+    return api.gql(
+        "mutation($t: ReviewItemType!, $i: String!, $n: String!){ requestUnpublish(itemType: $t, itemId: $i, note: $n){ %s } }"
+        % UNPUB_REVIEW, {"t": KINDS[record.kind][0], "i": str(record.id), "n": note}, api._owner(record.org))
+
+
+def access_body(api, record, fields=REVIEW):
+    return api.gql("query($t: ReviewItemType!, $i: String!){ publishAccess(itemType: $t, itemId: $i){ canPublish review { %s } } }" % fields,
                    {"t": KINDS[record.kind][0], "i": str(record.id)}, api._owner(record.org))
 
 
-def access(api, record):
+def access(api, record, fields=REVIEW):
     """{"canPublish": bool, "review": latest review or None}."""
-    return ok(access_body(api, record), f"publishAccess of {record.kind} {record.id}")
+    return ok(access_body(api, record, fields), f"publishAccess of {record.kind} {record.id}")
 
 
-def reviews_body(api, org, review_state=None):
-    return api.gql("query($s: ReviewState){ publishReviews(state: $s){ %s } }" % REVIEW, {"s": review_state}, api._owner(org))
+def reviews_body(api, org, review_state=None, fields=REVIEW):
+    return api.gql("query($s: ReviewState){ publishReviews(state: $s){ %s } }" % fields, {"s": review_state}, api._owner(org))
 
 
 def can_publish_here(api, org):
