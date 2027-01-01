@@ -277,7 +277,7 @@ Publish review (only an organisation's admins publish; editors submit for review
 - **API_FUNC_011**: the whole cycle for dataset, prompt, AI model, use case, collaborative, publication, event, chart and
   chart image, on an editor's record and on an admin's: refused direct publish, submit, lock, send back, resubmit, withdraw, approve
 - **API_FUNC_012**: outsiders, view-only members and other organisations' admins; incomplete items; a pending item's parts;
-  publishing through an update; individual records, which still publish directly
+  publishing through an update; linking the organisation's own drafts; individual records, which still publish directly
 - **PRV_032**: the browser journey (editor submits, admin sends back, editor resubmits, admin approves, public page)
 - **PRV_FUNC_320**: what each role sees while an item waits or is live, and the Reviews page
 - **API_198**: the helpers' own tests (no network)
