@@ -4,11 +4,14 @@
 # view-only member, someone with no role, another organization's admin), what
 # an admin's direct publish does to a pending one, readiness at submit and at
 # approval, the ways an editor could change or publish an item without the
-# publish button, and that items outside any organization behave as before.
+# publish button, linking an organization's own drafts, and that items outside
+# any organization behave as before.
 # Accounts: tests/api/review.py. Not `readonly`: it writes.
 
 import pytest
 
+from tests.api import collaborative_links as links
+from tests.api import publications as pub
 from tests.api import review
 from tests.api.aimodel_files import CSV, upload
 from tests.api.review import (ORG, VIEWER_ORG, assert_refused, ok, parents, refusal,  # noqa: F401 (fixtures)
@@ -189,20 +192,20 @@ def test_api_func_012_parts_of_a_pending_item_are_frozen_for_the_editor(team, pa
 
 def _status_field(suffix):
     def attempt(api, item):
-        api.gql("mutation($i: %sInputPartial!){ update%s(data:$i){ id } }" % (suffix, suffix),
-                {"i": {"id": item.id, "status": "PUBLISHED"}}, api._owner(item.org))
+        return [api.gql("mutation($i: %sInputPartial!){ update%s(data:$i){ id } }" % (suffix, suffix),
+                        {"i": {"id": item.id, "status": "PUBLISHED"}}, api._owner(item.org))]
     return attempt
 
 
 def _image_status(api, item):
-    api.gql("mutation($i: ResourceChartImageInputPartial!){ updateResourceChartImage(input:$i){ __typename } }",
-            {"i": {"id": item.id, "dataset": item.parent, "status": "PUBLISHED"}}, api._owner(item.org))
+    return [api.gql("mutation($i: ResourceChartImageInputPartial!){ updateResourceChartImage(input:$i){ __typename } }",
+                    {"i": {"id": item.id, "dataset": item.parent, "status": "PUBLISHED"}}, api._owner(item.org))]
 
 
 def _model_in_two_steps(api, item):
-    for fields in ({"isPublic": True}, {"status": "APPROVED"}, {"status": "ACTIVE"}):
-        api.gql("mutation($i: UpdateAIModelInput!){ updateAiModel(input:$i){ success } }",
-                {"i": {"id": int(item.id), **fields}}, api._owner(item.org))
+    return [api.gql("mutation($i: UpdateAIModelInput!){ updateAiModel(input:$i){ success } }",
+                    {"i": {"id": int(item.id), **fields}}, api._owner(item.org))
+            for fields in ({"isPublic": True}, {"status": "APPROVED"}, {"status": "ACTIVE"})]
 
 
 SIDE_DOORS = {
@@ -219,8 +222,39 @@ def test_api_func_012_editor_cannot_publish_through_an_update(team, parents, kin
     editor, admin = team["editor"], team["admin"]
     parent = parents(admin, ORG, kind)
     with review.record(editor, admin, kind, ORG, parent) as item:
-        SIDE_DOORS[kind](editor, item)
+        for body in SIDE_DOORS[kind](editor, item):
+            review.refusal(body)  # refused or ignored are both fine; a document the schema rejects proves nothing
         assert review.state(admin, item)[0] == "DRAFT", f"an editor published {kind} {item.id} through its update"
+
+
+# ─── Drafts linked inside their own organization ─────────────────────────────
+
+@pytest.mark.parametrize("kind,noun", [("publication", "resource"), ("event", "event")])
+def test_api_func_012_own_organization_draft_can_be_linked(team, anon_graphql_client, kind, noun):
+    """An editor cannot publish it first any more, so the draft links, and only members see it until it is live."""
+    editor, admin = team["editor"], team["admin"]
+    field = links.LINKS[kind][0]
+
+    def public_ids(host):
+        body = pub.gql(anon_graphql_client, "query($id: ID!){ collaborative(pk: $id){ %s { id } } }" % field,
+                       {"id": host.id})
+        return links.ids(ok(body, f"reading collaborative {host.id} anonymously")[field])
+
+    with review.record(editor, admin, "collaborative", ORG) as host, \
+            review.record(editor, admin, kind, ORG) as item, \
+            review.record(editor, editor, kind, None, complete=False) as personal:
+        body = editor.gql(links.link_mutation(kind), {"c": host.id, "r": personal.id})
+        messages = [e.get("message") for e in body.get("errors") or []]
+        assert messages == [f"Only a published {noun} can be linked."], f"a draft from outside {ORG} was linked: {body}"
+
+        links.connect(editor, host.id, kind, item.id)
+        seen = links.ids(links.read(editor, host.id, "%s { id }" % field)[field])
+        assert seen == [str(item.id)], f"a member does not see the linked draft {kind}: {seen}"
+
+        ok(review.publish(admin, host), f"publishing collaborative {host.id}")
+        assert public_ids(host) == [], f"draft {kind} {item.id} shows on the public collaborative"
+        ok(review.publish(admin, item), f"publishing {kind} {item.id}")
+        assert public_ids(host) == [str(item.id)], f"published {kind} {item.id} is missing from the public collaborative"
 
 
 # ─── Items outside any organization ──────────────────────────────────────────
