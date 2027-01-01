@@ -353,6 +353,7 @@ jobs:
         tests/api/functional/test_api_func_012_review_roles_and_side_doors.py
         tests/api/functional/test_api_func_013_unpublish_requests.py
         tests/api/functional/test_api_func_014_review_changes.py
+        tests/api/functional/test_api_func_015_org_activity.py
       HOME_URL_DEV: ${{ secrets.HOME_URL_DEV }}
       TEST_EMAIL_1: ${{ secrets.TEST_EMAIL_1 }}
       TEST_PASSWORD_1: ${{ secrets.TEST_PASSWORD_1 }}
@@ -634,6 +635,9 @@ jobs:
           - name: review-changes
             files: >-
               tests/api/functional/test_api_func_014_review_changes.py
+          - name: org-activity
+            files: >-
+              tests/api/functional/test_api_func_015_org_activity.py
     name: api-matrix (${{ matrix.part.name }})
     env: *api_env
 
