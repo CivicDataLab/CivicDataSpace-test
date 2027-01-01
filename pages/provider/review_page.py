@@ -79,3 +79,15 @@ class ReviewPage(BasePage):
         self.find(L.SEND_BACK_NOTE).send_keys(note)
         self.js_click(L.SEND_BACK_CONFIRM)
         return self
+
+    def fill_note(self, note: str) -> "ReviewPage":
+        """Type into the open note dialog (decline, request unpublish) and submit it."""
+        self.find(L.DIALOG_NOTE).send_keys(note)
+        self.js_click(L.DIALOG_SUBMIT)
+        return self
+
+    def press_with_note(self, label: str, note: str) -> "ReviewPage":
+        self.wait_for_button(label)
+        self.click_until(self.button(label), EC.visibility_of_element_located(L.DIALOG_NOTE),
+                         message=f"'{label}' never opened its dialog")
+        return self.fill_note(note)

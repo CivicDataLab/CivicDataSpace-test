@@ -19,3 +19,6 @@ class ReviewLocators:
     # The organisation sidebar, and a row of its Reviews page (the item is a link there).
     NAV_LINK = "//a[contains(@href,'/dashboard/organization/') and substring(@href, string-length(@href) - string-length('/{section}') + 1)='/{section}']"
     REVIEW_ROW = "//main//table//tbody/tr[.//a[@title='{title}']]"
+    # Any dialog that asks for a note: one text box, one submit button.
+    DIALOG_NOTE = (By.XPATH, "//div[@role='dialog']//textarea")
+    DIALOG_SUBMIT = (By.XPATH, "//div[@role='dialog']//button[@type='submit']")
