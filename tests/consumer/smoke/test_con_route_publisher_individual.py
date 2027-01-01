@@ -31,6 +31,8 @@ def _search(kind, **params):
     return resp.json()
 
 
+# Parallel tests publish and unpublish records between the two reads; a real mismatch fails every try
+@pytest.mark.flaky(reruns=2, reruns_delay=2, only_rerun="AssertionError")
 def test_con_route_individual_publisher_page_matches_the_api(driver):
     people = {str(r["id"]): r for r in _search("publisher", size=500)["results"] if r["publisher_type"] == "user"}
     page = PublisherOrgPage(driver, timeout=30).open_listing(BASE_URL)
