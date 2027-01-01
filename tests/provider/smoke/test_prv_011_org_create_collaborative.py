@@ -14,7 +14,7 @@ from tests.data.test_data import CollaborativeTestData
 @pytest.mark.functional
 @pytest.mark.smoke
 @pytest.mark.timeout(360)
-def test_prv_011_org_create_collaborative(driver, sample_logo_path, sample_cover_image_path, base_url, test_credentials, writable_org, sector_name, cleanup):
+def test_prv_011_org_create_collaborative(driver, sample_logo_path, sample_cover_image_path, base_url, test_credentials, writable_org, sector_name, provider_api, cleanup):
     """
     Test Case ID: test_prv_011_org_create_collaborative
     Verify User is able to create a Collaborative end-to-end as an Organization provider.
@@ -27,7 +27,7 @@ def test_prv_011_org_create_collaborative(driver, sample_logo_path, sample_cover
       5. Under Collaboratives click "Create Collaborative"
       6. Edit the name, description, external link, sectors, SDG goal, tags,
          geography, cover image and logo (About step).
-      7. Continue past People, then connect the first published dataset and use case (Content).
+      7. Continue past People, then connect a published dataset and use case (Content).
       8. Continue to Review & Publish and click "Publish Collaborative".
       9. Assert the collaborative is listed as Published.
     """
@@ -110,9 +110,9 @@ def test_prv_011_org_create_collaborative(driver, sample_logo_path, sample_cover
     # ─── Step 8: People is optional; Content connects a dataset and a use case ──────
     create_collab.click_continue("people")
     create_collab.click_continue("content")
-    dataset_title = create_collab.connect_first_dataset()
-    usecase_title = create_collab.connect_first_usecase()
-    assert dataset_title and usecase_title
+    for kind, heading in (("dataset", "Datasets"), ("usecase", "Use Cases")):
+        [(_, title)] = provider_api.published(kind)
+        create_collab.connect_item(heading, title)
 
     # ─── Step 9: Review & Publish ───────────────────────────────────────────────────
     create_collab.click_continue("publish")

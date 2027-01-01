@@ -19,7 +19,10 @@ STEPS = [("dataset", "metadata", "Sector"), ("collaborative", "about", "Sector")
 
 def _failed_continue(kind, step, label, driver, base_url, provider_dashboard, provider_api, cleanup):
     page = _open_step(kind, step, _new_draft(kind, provider_api, cleanup), driver, base_url, provider_dashboard)
-    return page.wait_for_field(label).press_continue(MESSAGES[(kind, step)][0])
+    page.wait_for_field(label)
+    if kind != "usecase":  # the first error is the description, which can take focus only once its editor has loaded
+        page.wait_for_rich_text_editor()
+    return page.press_continue(MESSAGES[(kind, step)][0])
 
 
 @pytest.mark.parametrize("kind,step,label", STEPS, ids=lambda v: v)

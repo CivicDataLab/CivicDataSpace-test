@@ -468,6 +468,12 @@ def writable_org(org_add_permission):
     return unclaimed[0] if unclaimed else org_add_permission[0]
 
 
+@pytest.fixture
+def outsider(writable_org):
+    """Number of a test account with no role in `writable_org`: 2 is an admin of accounts 1's and 2's organizations."""
+    return 3 if writable_org in (DEDICATED_ORG_BY_ACCOUNT[1], DEDICATED_ORG_BY_ACCOUNT[2]) else 2
+
+
 @pytest.fixture(scope="session")
 def backend_enum_labels():
     """Labels the frontend shows for a backend GraphQL enum, sorted.
@@ -738,6 +744,8 @@ def pytest_collection_modifyitems(config, items):
         # state) unless it is marked `spread`: its tests are independent and go to any worker.
         # Files that name the same xdist_group take turns on one worker: "public-listings" holds
         # the tests that publish a temporary record and the ones that check the public listings.
+        # "activity-tracking" holds the tests that switch tracking on and the ones that then make
+        # collaboratives: while it is on, the backend refuses to create or edit a collaborative.
         if not item.get_closest_marker("spread") and not item.get_closest_marker("xdist_group"):
             item.add_marker(pytest.mark.xdist_group(item.nodeid.split("::")[0]))
         marker = item.get_closest_marker("pending_pr")

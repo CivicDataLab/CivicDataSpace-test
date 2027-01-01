@@ -71,6 +71,10 @@ class RouteIPage(BasePage):
         # The Keycloak session outlives the app's cookies and would sign the next login straight back in as the first account.
         self.driver.get(f"{os.environ['KEYCLOAK_URL'].rstrip('/')}/realms/{os.environ['KEYCLOAK_REALM']}/account")
         self.driver.delete_all_cookies()
+        # Clear the app's cookies too: with them the next login clicks Log out first, which ends
+        # the first account's Keycloak session and breaks the saved login its later tests reuse.
+        self.driver.get(f"{base_url.rstrip('/')}/robots.txt")
+        self.driver.delete_all_cookies()
         home = HomePage(self.driver, base_url)
         home.load()
         home.go_to_login(

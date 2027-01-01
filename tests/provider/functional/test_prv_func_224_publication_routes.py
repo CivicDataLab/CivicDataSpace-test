@@ -93,16 +93,16 @@ def test_prv_func_224d_listing_shows_the_draft_with_its_edit_route(driver, open_
     )
 
 
-def test_prv_func_224e_account_without_a_role_is_refused_the_edit_page(driver, base_url, provider_api, cleanup, writable_org):
-    """Account 2 has no role in the organisation: its draft's name and description must not be shown."""
+def test_prv_func_224e_account_without_a_role_is_refused_the_edit_page(driver, base_url, provider_api, cleanup, writable_org, outsider):
+    """The outsider has no role in the organisation: its draft's name and description must not be shown."""
     title = f"zz-auto-rt-{uuid.uuid4().hex[:8]}"
     pid = provider_api.create_draft("publication", title, org_name=writable_org)
     cleanup.track("publication", pid, writable_org)
     P.update(provider_api.client, pid, org=writable_org, description=DESCRIPTION)
     slug = provider_api.org_slug(writable_org)
-    email, password = os.getenv("TEST_EMAIL_2"), os.getenv("TEST_PASSWORD_2")
+    email, password = os.getenv(f"TEST_EMAIL_{outsider}"), os.getenv(f"TEST_PASSWORD_{outsider}")
     if not (email and password):
-        pytest.skip("TEST_EMAIL_2 / TEST_PASSWORD_2 not set")
+        pytest.skip(f"TEST_EMAIL_{outsider} / TEST_PASSWORD_{outsider} not set")
     home = HomePage(driver, base_url)
     home.load()
     home.go_to_login(flow="provider", email=email, password=password, reuse_session=False)

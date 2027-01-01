@@ -15,7 +15,7 @@ from utils.provider_api import ProviderAPI
 
 pytestmark = pytest.mark.functional
 
-VIEWER, OUTSIDER = 5, 2
+VIEWER, VIEWER_ORG, VIEWER_ORG_ADMIN = 5, "test_org_4", 4  # the only organization where a test account is a viewer
 ROLE = "{ me { organizationMemberships { organization { name } role { name } } } }"
 
 
@@ -24,13 +24,20 @@ def _role_in(n, org):
     return {m["organization"]["name"]: m["role"]["name"] for m in body["data"]["me"]["organizationMemberships"]}.get(org)
 
 
-@pytest.mark.parametrize("account,role", [(VIEWER, "viewer"), (OUTSIDER, None)])
+@pytest.mark.parametrize("role", ["viewer", None], ids=["5-viewer", "2-None"])
 def test_prv_func_229a_admin_page_is_refused_to_an_account_without_admin_rights(
-    driver, base_url, logged_in_provider, provider_api, writable_org, account, role
+    driver, base_url, logged_in_provider, provider_api, writable_org, outsider, role
 ):
+    page = RouteIPage(driver)
+    account = outsider
+    if role == "viewer":
+        account = VIEWER
+        if writable_org != VIEWER_ORG:
+            writable_org = VIEWER_ORG
+            provider_api = ProviderAPI(os.environ[f"TEST_EMAIL_{VIEWER_ORG_ADMIN}"], os.environ[f"TEST_PASSWORD_{VIEWER_ORG_ADMIN}"])
+            page.sign_in_as(base_url, VIEWER_ORG_ADMIN)
     assert _role_in(account, writable_org) == role, f"account {account} does not hold role {role!r} in {writable_org}"
     url = f"{base_url}/dashboard/organization/{provider_api.org_slug(writable_org)}/admin"
-    page = RouteIPage(driver)
     members = MembersPage(driver)
 
     text = page.open(url, expect=["Add Member"])

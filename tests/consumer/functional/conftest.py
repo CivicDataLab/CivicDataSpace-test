@@ -12,6 +12,7 @@ from tests.api.conftest import (  # noqa: F401  (re-exported fixtures)
     anon_graphql_client, api_base_url, auth_token, graphql_client, keycloak_config, token_source,
 )
 from tests.api import publications as pub
+from tests.api.collaborative_links import link_mutation
 from tests.api.publications import gql
 from tests.api.publish_ready import PNG_1PX, _upload, add_logo, add_resource, connect_dataset
 
@@ -77,8 +78,11 @@ def unpublish_kind(client, kind, item_id):
     return gql(client, "mutation($i: String!){ unpublish%s(%s:$i){ ... on Type%s { status } } }" % (kind, arg, kind), {"i": item_id})
 
 
-def _usecase_like(client, taxonomy, kind, metadata_mutation, metadata_input):
-    """Create, fill and publish a UseCase or Collaborative; yields its values."""
+def _usecase_like(client, taxonomy, kind, metadata_mutation, metadata_input, connect=None):
+    """Create, fill and publish a UseCase or Collaborative; yields its values.
+
+    `connect(item_id)` links what it should hold; by default that is any public dataset.
+    """
     lower = "useCase" if kind == "UseCase" else "collaborative"
     arg = f"{lower}Id"
     item_id = _ok(gql(client, "mutation{ add%s { ... on Type%s { id } } }" % (kind, kind)), f"add{kind}")["id"]
@@ -100,7 +104,10 @@ def _usecase_like(client, taxonomy, kind, metadata_mutation, metadata_input):
             metadata_mutation)
         if kind == "UseCase":
             add_logo(client, kind, item_id)
-        connect_dataset(client, kind, item_id)
+        if connect:
+            connect(item_id)
+        else:
+            connect_dataset(client, kind, item_id)
         _publish_kind(client, kind, arg, item_id)
         values["slug"] = _ok(gql(client, "query($p: ID!){ %s(pk:$p){ urlSlug } }" % lower, {"p": item_id}), lower)["urlSlug"]
         yield values
@@ -177,6 +184,40 @@ def published_publication(graphql_client):
     finally:
         pub.unpublish(graphql_client, created["id"])
         pub.delete(graphql_client, created["id"])
+
+
+@pytest.fixture(scope="module")
+def published_event(graphql_client):
+    values = {"title": _title("event"), "location": f"QA Hall {uuid.uuid4().hex[:6]}"}
+    created = _ok(gql(graphql_client, "mutation($i: CreateEventInput!){ createEvent(input:$i){ success data { id } } }",
+                      {"i": {"name": values["title"], "location": values["location"], "startDate": "2030-01-01",
+                             "endDate": "2030-01-02", "lumaEmbed": "https://lu.ma/embed/event/evt-zzauto/simple"}}), "createEvent")
+    values["id"] = created["data"]["id"]
+    try:
+        published = _ok(gql(graphql_client, "mutation($id: UUID!){ publishEvent(eventId:$id){ success errors { nonFieldErrors } "
+                            "data { urlSlug } } }", {"id": values["id"]}), "publishEvent")
+        assert published["success"], published["errors"]
+        values["slug"] = published["data"]["urlSlug"]
+        yield values
+    finally:
+        gql(graphql_client, "mutation($id: UUID!){ unpublishEvent(eventId:$id){ success } }", {"id": values["id"]})
+        gql(graphql_client, "mutation($id: UUID!){ deleteEvent(eventId:$id){ success } }", {"id": values["id"]})
+
+
+@pytest.fixture(scope="module")
+def collaborative_with_every_kind(graphql_client, taxonomy, published_dataset, published_usecase,
+                                  published_publication, published_event):
+    """A published collaborative linked to one published record of each kind; `items` holds their values."""
+    items = {"dataset": published_dataset, "usecase": published_usecase,
+             "publication": published_publication, "event": published_event}
+
+    def connect(item_id):
+        for kind, item in items.items():
+            _ok(gql(graphql_client, link_mutation(kind), {"c": item_id, "r": item["id"]}))
+
+    for values in _usecase_like(graphql_client, taxonomy, "Collaborative", "addUpdateCollaborativeMetadata",
+                                "UpdateCollaborativeMetadataInput", connect):
+        yield {**values, "items": items}
 
 
 UPDATE_IMAGE = ("mutation($i: ResourceChartImageInputPartial!){ updateResourceChartImage(input:$i){ "

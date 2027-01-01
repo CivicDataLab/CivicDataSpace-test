@@ -18,7 +18,6 @@ pytestmark = pytest.mark.functional
 
 UPLOAD = "mutation($i: CreateFileResourceInput!){ createFileResources(fileResourceInput:$i){ id name } }"
 STEPS = ["Data Files", "Metadata", "Review & Publish"]
-OUTSIDER = 2
 
 
 def _draft(provider_api, cleanup, owner):

@@ -1,16 +1,16 @@
 # tests/provider/functional/test_prv_func_233_remove_linked_items.py
 #
 # Removing a connected item from a draft's content step: a collaborative's
-# Datasets and Use Cases cards (Content step) and a use case's Datasets card
-# (Connect step). The links are made through the API, the Remove button is
-# pressed in the UI, and the API must then hold the other items only (the removal
-# is a save of the whole remaining list, so a second link guards against
-# clearing too much). 102 covers connecting and removing through the UI alone.
+# datasets and use cases (Content step, one Resources card or the two cards it
+# replaces) and a use case's Datasets card (Connect step). The links are made
+# through the API, the Remove button is pressed in the UI, and the API must then
+# hold the other items only (a save of the whole remaining list could clear too
+# much, so there is a second link). 102 covers connecting and removing through
+# the UI alone.
 
 import uuid
 
 import pytest
-import requests
 
 from pages.provider.create_collaborative_page import CreateCollaborativePage
 from pages.provider.create_usecase_page import CreateUsecasePage
@@ -35,13 +35,6 @@ PAGES = {"collaborative": CreateCollaborativePage, "usecase": CreateUsecasePage}
 PATH = {"collaborative": "collaboratives/edit/{id}/{step}", "usecase": "usecases/edit/{id}/{step}"}
 
 
-def _published(api, kind, count):
-    base = api.client.endpoint.replace("/api/graphql", "")
-    found = requests.get(f"{base}/api/search/{kind}/", params={"size": count}, timeout=30).json()["results"]
-    assert len(found) >= count, f"dev has {len(found)} published {kind} records, this test links {count}"
-    return [str(r["id"]) for r in found]
-
-
 def _linked(api, owner_kind, record_id, field):
     body = api.gql(READ[owner_kind], {"id": record_id})
     assert not body.get("errors"), f"{owner_kind}({record_id}) read failed: {body['errors']}"
@@ -54,7 +47,7 @@ def test_prv_func_233_remove_a_linked_item(owner_kind, step, heading, field, ite
                                            logged_in_provider, provider_api, cleanup, writable_org):
     record_id = provider_api.create_draft(owner_kind, f"zz-auto-rm-{uuid.uuid4().hex[:8]}", writable_org)
     cleanup.track(owner_kind, record_id, writable_org)
-    keep, drop = _published(provider_api, item_kind, 2)
+    keep, drop = [i for i, _ in provider_api.published(item_kind, 2)]
     body = provider_api.gql(LINK[(owner_kind, heading)], {"i": str(record_id), "v": [keep, drop]}, provider_api.org_slug(writable_org))
     assert not body.get("errors"), f"linking {heading} to {owner_kind} {record_id} failed: {body['errors']}"
     linked = _linked(provider_api, owner_kind, record_id, field)

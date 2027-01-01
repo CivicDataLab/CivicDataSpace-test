@@ -260,6 +260,18 @@ The provider smoke test suite includes comprehensive end-to-end workflows:
   - Individual user collaborative creation
   - Organization collaborative creation
 
+Resources on a collaborative (datasets, use cases, publications and events, DataSpaceFrontend#604) are covered across the suites:
+
+- **PRV_FUNC_314**: the Resources card: find, connect and remove an item of each kind, filter chips, a new publication and
+  a new event, required fields, read-only once published, keyboard use, 390px width, the whole journey to the public page, Retry, a slow connection
+- **PRV_FUNC_315**: Preview Collaborative on a draft shows its public page to the owner, and a 404 without a session.
+- **PRV_FUNC_290-291**: a new use case and a new dataset from the card (291 also covers the use case editor's dataset sheet)
+- **CON_FUNC_309**: the public page shows a section per connected kind, and its cards open the right pages
+- **API_197**: linking and unlinking events, who may, and which connected item is enough to publish
+- **API_172**: an unpublished linked record drops out for readers
+
+314, 309a, 197 and the event case of 172 skip until the pull requests named in `tests/api/collaborative_links.py` are deployed.
+
 Each test uses the **Page Object Model** with dedicated locators, page classes, and test data from `tests/data/test_data.py`.
 
 ### Security, performance, load and stress (opt-in)
