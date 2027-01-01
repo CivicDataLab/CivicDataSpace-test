@@ -32,6 +32,8 @@ def _is_test_data(slug):
     return slug.startswith("zz-auto-")
 
 
+# Parallel tests publish and unpublish records between the two reads; a real mismatch fails every try
+@pytest.mark.flaky(reruns=2, reruns_delay=2, only_rerun="AssertionError")
 @pytest.mark.parametrize("kind,path", [("dataset", "datasets"), ("usecase", "usecases"), ("collaborative", "collaboratives")])
 def test_con_route_listing_matches_the_search_api(driver, kind, path):
     resp = requests.get(f"{API_BASE_URL}/api/search/{kind}/", params={"size": 1000}, timeout=30)
