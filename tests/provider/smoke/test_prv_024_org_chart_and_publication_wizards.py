@@ -17,14 +17,19 @@ YOUTUBE_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
 
 def _published_dataset_with_a_file(provider_api, org_name):
-    """Title of one of the org's published data datasets that has a file to chart, or None."""
+    """Title of one of the org's published data datasets with a numeric column to chart, or None."""
     body = provider_api.gql(
         '{ datasetsTable(limit: 100, filters: [{field: "status", condition: "exact", value: "PUBLISHED"}]) '
-        "{ data { title datasetType resourceCount } } }",
+        "{ data { title datasetType resources { schema { format } } } } }",
         None, provider_api.org_slug(org_name),
     )
     rows = body["data"]["datasetsTable"]["data"]
-    return next((r["title"] for r in rows if r["resourceCount"] > 0 and r["datasetType"] == "DATA"), None)
+    # The wizard opens the first file, and its Y-axis offers numbers only.
+    def chartable(row):
+        files = row["resources"]
+        return bool(files) and any(f["format"] in ("INTEGER", "NUMBER") for f in files[0]["schema"])
+
+    return next((r["title"] for r in rows if r["datasetType"] == "DATA" and chartable(r)), None)
 
 
 @pytest.mark.functional
