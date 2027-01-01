@@ -42,8 +42,7 @@ def make_event(driver, page, name, publish=True):
     with page.in_editor():
         editor = EventEditorPage(driver)
         editor.fill(name, "zz-auto Hall", "2030-01-01", "2030-01-02", LUMA)
-        editor.press_continue()  # click_continue reads the outer page's address
-        editor.publish_button()
+        editor.continue_to_review()
         if publish:
             editor.publish()
         page.js_click(CLOSE_EDITOR)
@@ -323,7 +322,7 @@ def test_prv_func_314j_a_failed_connect_keeps_the_event_to_connect_by_search(
     make_event(driver, page, new_name)
     page.wait_with_timeout(40).until(lambda d: d.execute_script("return window.zzFailed"),
                                      message="the connect request was never made")
-    page.wait_with_timeout(20).until(lambda d: "saved but not connected" in d.find_element(By.TAG_NAME, "body").text,  # a toast
+    page.wait_with_timeout(20).until(lambda d: "saved but not connected" in page.get_page_text(),
                                      message="nothing says the event was not connected")
     assert linked(provider_api, draft, "event") == [], "the event was connected although the request failed"
 
@@ -340,7 +339,7 @@ def test_prv_func_314k_two_presses_on_add_event_make_one_event(
     """A double press on the choice opens one editor and connects one event."""
     page = open_content(draft).open_resource_chooser()
     choice = page.driver.find_element(By.XPATH, L.CHOICE.format(name="Add Event"))
-    page.driver.execute_script("arguments[0].click(); arguments[0].click();", choice)  # the drawer may still be sliding in
+    ActionChains(page.driver).double_click(choice).perform()
     with page.in_editor():
         page.wait.until(lambda d: d.find_elements(*CLOSE_EDITOR))
         page.js_click(CLOSE_EDITOR)
