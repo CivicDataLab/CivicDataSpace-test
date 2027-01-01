@@ -28,6 +28,7 @@ def slug(team):
     return found
 
 
+@pytest.mark.timeout(360)
 def test_prv_func_325a_admin_reads_filters_and_downloads(driver, base_url, team, slug):
     editor, admin = team["editor"], team["admin"]
     with review.record(editor, admin, "event", ORG) as event:
@@ -72,7 +73,7 @@ def test_prv_func_325a_admin_reads_filters_and_downloads(driver, base_url, team,
                             message="The page never became 360px wide")
             for query in ("", "?view=all", f"?member={editor_id}"):
                 page.open(base_url, slug, query)
-                page.wait_for_rows(bool, f"no rows on {query or 'the members view'}", page.row_texts)
+                page.wait_for_rows(lambda r: any(t.strip() for t in r), f"no rows on {query or 'the members view'}", page.row_texts)
                 assert page.sideways_overflow() <= 0, (
                     f"{query or 'the members view'} scrolls sideways on a phone by {page.sideways_overflow()}px")
         finally:

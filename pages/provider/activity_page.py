@@ -7,6 +7,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 
 from locators.provider.activity_locators import ActivityLocators as L
+from locators.provider.listing_table_locators import ListingTableLocators
 from pages.provider.listing_table_page import ListingTablePage
 
 
@@ -25,6 +26,8 @@ class ActivityPage(ListingTablePage):
         return self
 
     def open_member(self, member_id: str, name: str) -> "ActivityPage":
+        self.wait_with_timeout(45).until(EC.element_to_be_clickable(ListingTableLocators.SEARCH_INPUT),
+                                         message="The members table never showed its search box")
         self.search(name)
         link = (By.XPATH, L.MEMBER_LINK.format(member_id=member_id))
         self.wait_with_timeout(30).until(EC.element_to_be_clickable(link), message=f"No member row for {name!r}")
@@ -55,4 +58,8 @@ class ActivityPage(ListingTablePage):
                                                 message="'Download CSV' built no file")
 
     def sideways_overflow(self) -> int:
-        return self.driver.execute_script("return document.documentElement.scrollWidth - window.innerWidth")
+        # <main>'s column scrolls by itself, so the document alone would never show an overflow.
+        return self.driver.execute_script(
+            "const main = document.querySelector('main table').closest('[class*=Main]') || document.body;"
+            "return Math.max(document.documentElement.scrollWidth - window.innerWidth,"
+            " main.scrollWidth - main.clientWidth)")
