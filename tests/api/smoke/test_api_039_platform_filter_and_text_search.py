@@ -40,6 +40,10 @@ def _search(client, kind, **params):
 # ---------------------------------------------------------------- #204
 
 
+def _imported(body):
+    return {b["key"]: b["doc_count"] for b in body["aggregations"]["source_platform"]["buckets"]}
+
+
 @pytest.fixture(scope="module")
 def dataset_baseline(anon_api_client):
     return _search(anon_api_client, "dataset")
@@ -48,8 +52,7 @@ def dataset_baseline(anon_api_client):
 @pytest.fixture(scope="module")
 def imported_counts(dataset_baseline):
     """{platform: doc_count} for datasets that were imported, from the live aggregation."""
-    buckets = dataset_baseline["aggregations"]["source_platform"]["buckets"]
-    counts = {b["key"]: b["doc_count"] for b in buckets}
+    counts = _imported(dataset_baseline)
     if not counts:
         pytest.skip("no imported datasets on this environment to filter by")
     return counts
@@ -60,19 +63,25 @@ def imported_counts(dataset_baseline):
 @pytest.mark.readonly
 @pytest.mark.deployed_pr("DataSpaceBackend#204")
 @pytest.mark.parametrize("case", ["one_platform", "platform_list", "native"])
-def test_dataset_search_source_platform_filter(anon_api_client, dataset_baseline, imported_counts, case):
+def test_dataset_search_source_platform_filter(anon_api_client, imported_counts, case):
     """`source_platform` narrows dataset search to exactly the matching datasets."""
-    total = dataset_baseline["total"]
-    platforms = sorted(imported_counts)
-    if case == "one_platform":
-        value, expected = platforms[0], imported_counts[platforms[0]]
-    elif case == "platform_list":
-        # A comma list is split into a terms filter; the extra value matches nothing.
-        value, expected = ",".join([*platforms, "NO_SUCH_PLATFORM"]), sum(imported_counts.values())
-    else:
-        value, expected = "NATIVE", total - sum(imported_counts.values())
+    # Tests running alongside publish and unpublish datasets, so the total can change between the
+    # two reads. Read both again; a real mismatch is still there on the third try.
+    for _ in range(3):
+        baseline = _search(anon_api_client, "dataset")
+        total, counts = baseline["total"], _imported(baseline)
+        platforms = sorted(counts)
+        if case == "one_platform":
+            value, expected = platforms[0], counts[platforms[0]]
+        elif case == "platform_list":
+            # A comma list is split into a terms filter; the extra value matches nothing.
+            value, expected = ",".join([*platforms, "NO_SUCH_PLATFORM"]), sum(counts.values())
+        else:
+            value, expected = "NATIVE", total - sum(counts.values())
+        body = _search(anon_api_client, "dataset", source_platform=value)
+        if body["total"] == expected:
+            break
 
-    body = _search(anon_api_client, "dataset", source_platform=value)
     assert body["total"] == expected, f"source_platform={value!r}: {body['total']} of {total}, expected {expected}"
     assert body["total"] < total, "the filter did not narrow the result set"
     for row in body["results"]:
