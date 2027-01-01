@@ -4,8 +4,7 @@
 # read it, the filters and paging, downloads, and the CSV export. test_org_5 is
 # shared with other workers, so nothing here counts the whole organisation's
 # rows: every assertion is about records the test itself made and removed.
-# Member add / role change / removal are not driven here (test_api_067 changes
-# these memberships at the same time). Not `readonly`: it writes.
+# Not `readonly`: it writes.
 
 import csv
 import io
@@ -59,6 +58,70 @@ def test_api_func_015_lifecycle_is_recorded(ctx, parents, kind):
     for action in ("SUBMIT", "DELETE"):
         names = [r["itemName"] for r in rows if r["action"] == action]
         assert names == [new], f"{what}: the {action} row names {names}, not {new!r}"
+
+
+def test_api_func_015_withdraw_send_back_and_unpublish_request(ctx):
+    editor, admin, slug, ids = ctx["editor"], ctx["admin"], ctx["slug"], ctx["ids"]
+    with review.record(editor, admin, "event", ORG) as item:
+        ok(review.submit(editor, item), "submitting")
+        ok(review.withdraw(editor, item), "withdrawing")
+        second = ok(review.submit(editor, item), "submitting again")
+        ok(review.send_back(admin, second["id"], ORG, "zz-auto: not yet"), "sending back")
+        third = ok(review.submit(editor, item), "submitting a third time")
+        ok(review.approve(admin, third["id"], ORG), "approving")
+        asked = ok(review.request_unpublish(editor, item, "zz-auto: out of date"), "asking to unpublish")
+        ok(review.approve(admin, asked["id"], ORG), "approving the request")
+        rows = log.rows_of(admin, slug, "event", item.id)
+    done = [(r["action"], r["memberId"]) for r in rows]
+    for action, who in (("WITHDRAW", "editor"), ("SEND_BACK", "admin"),
+                        ("UNPUBLISH_REQUEST", "editor"), ("UNPUBLISH", "admin")):
+        assert done.count((action, ids[who])) == 1, f"one {action} by the {who} expected: {done}"
+    assert "zz-auto: not yet" not in str(rows) and "zz-auto: out of date" not in str(rows), "a note was stored"
+
+
+# ─── Memberships ─────────────────────────────────────────────────────────────
+# Account 3 is the spare: added to account 2's own organisation, which no test
+# uses it in, and removed again. test_org_4/5 (test_api_067) are never touched.
+
+SPARE, SPARE_ORG = 3, "test org 2"
+ROSTER = "{ userByOrganization { id organizationMemberships { organization { name } role { name } } } }"
+ADD = "mutation($i: AddRemoveUserToOrganizationInput!){ addUserToOrganization(input:$i){ success } }"
+ASSIGN = "mutation($i: AssignOrganizationRoleInput!){ assignOrganizationRole(input:$i){ success } }"
+REMOVE = "mutation($i: AddRemoveUserToOrganizationInput!){ removeUserFromOrganization(input:$i){ success } }"
+
+
+def test_api_func_015_member_add_role_and_remove(ctx):
+    owner, spare = ctx["outsider"], account(SPARE)
+    if review.roles(owner).get(SPARE_ORG) != "admin" or SPARE_ORG in review.roles(spare):
+        pytest.skip(f"needs account {OUTSIDER} as admin of {SPARE_ORG!r} and account {SPARE} outside it")
+    slug, member = owner.org_slug(SPARE_ORG), str(user_id(spare))
+    role = {r["name"]: r["id"] for r in ok(owner.gql("{ roles { id name } }"), "roles")}
+
+    def roster():
+        rows = ok(owner.gql(ROSTER, org=slug), "userByOrganization")
+        return {str(r["id"]): sorted(m["role"]["name"] for m in r["organizationMemberships"]
+                                     if m["organization"]["name"] == SPARE_ORG) for r in rows}
+
+    def member_rows():
+        return [r for r in log.page(owner, slug, itemTypes=["MEMBER"])["items"] if r["itemId"] == member]
+
+    def change(mutation, name):
+        return owner.gql(mutation, {"i": {"userId": member, "roleId": role[name]}}, slug)
+
+    before, seen = roster(), {r["id"] for r in member_rows()}
+    try:
+        ok(change(ADD, "viewer"), "adding the spare account")
+        ok(change(ASSIGN, "editor"), "changing its role")
+        ok(change(REMOVE, "editor"), "removing it")
+        new = [r for r in member_rows() if r["id"] not in seen]
+    finally:
+        if member in roster():
+            change(REMOVE, "viewer")
+        assert roster() == before, f"the roster of {SPARE_ORG!r} was not restored: {roster()} != {before}"
+    assert [r["action"] for r in reversed(new)] == ["MEMBER_ADD", "MEMBER_ROLE", "MEMBER_REMOVE"], new
+    assert all(r["memberId"] == str(user_id(owner)) and r["itemName"] and "@" not in r["itemName"]
+               for r in new), f"each row names the admin who did it and the member: {new}"
+    assert [r["changedFields"] for r in new if r["action"] == "MEMBER_ROLE"] == [["role"]], new
 
 
 # ─── Who may read it ─────────────────────────────────────────────────────────
@@ -192,6 +255,23 @@ def test_api_func_015_no_secrets(ctx):
 
 
 # ─── Downloads ───────────────────────────────────────────────────────────────
+
+def test_api_func_015_member_download_by_link_adds_one_named_row(ctx, anon_api_client):
+    """What a signed-in page does: send the token, get the storage link back."""
+    admin, editor, slug, ids = ctx["admin"], ctx["editor"], ctx["slug"], ctx["ids"]
+    dataset, resource = review.published_parent(admin, ORG)
+    try:
+        editor._renew()
+        resp = anon_api_client.get(f"/api/download/resource/{resource}?link=1",
+                                   headers={"Authorization": editor.client.session.headers["Authorization"]},
+                                   allow_redirects=False)
+        assert resp.status_code == 200, f"HTTP {resp.status_code} {resp.text[:200]}"
+        assert resp.json().get("url", "").startswith("http"), resp.text[:200]
+        rows = [r for r in log.rows_of(admin, slug, "dataset", dataset) if r["action"] == "DOWNLOAD"]
+        name = next(m["name"] for m in log.members(admin, slug) if m["id"] == ids["editor"])
+    finally:
+        review.remove(admin, review.Record("dataset", dataset, ORG))
+    assert [(r["memberId"], r["memberName"], r["count"]) for r in rows] == [(ids["editor"], name, 1)], rows
 
 def test_api_func_015_downloads(ctx, anon_api_client):
     admin, slug, ids = ctx["admin"], ctx["slug"], ctx["ids"]
