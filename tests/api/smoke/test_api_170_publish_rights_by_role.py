@@ -18,8 +18,7 @@ from tests.api import collaborative_links as links
 from tests.api.publications import gql
 from tests.api.publish_ready import make_collaborative_publishable, make_use_case_publishable
 
-# Shares a worker with test_api_124, which switches account 5's activity tracking on (DataSpaceBackend#409)
-pytestmark = [pytest.mark.api, pytest.mark.smoke, pytest.mark.xdist_group("activity-tracking")]
+pytestmark = [pytest.mark.api, pytest.mark.smoke]
 
 # kind -> (GraphQL type suffix, read field, id argument, noun in the refusal, make ready)
 KINDS = {

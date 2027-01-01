@@ -18,8 +18,7 @@ import pytest
 
 from utils.provider_api import ProviderAPI
 
-# Shares a worker with test_api_124, which switches account 5's activity tracking on (DataSpaceBackend#409)
-pytestmark = [pytest.mark.api, pytest.mark.smoke, pytest.mark.xdist_group("activity-tracking")]
+pytestmark = [pytest.mark.api, pytest.mark.smoke]
 
 # role -> (caller slot, org, admin slot of that org)
 ROLES = {
