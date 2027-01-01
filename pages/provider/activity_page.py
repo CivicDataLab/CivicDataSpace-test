@@ -47,6 +47,27 @@ class ActivityPage(ListingTablePage):
         self.js_click(L.FILTER_APPLY)
         return self
 
+    def filter_dates(self, start: str, end: str) -> "ActivityPage":
+        """Set the Filter popover's From and To (ISO dates) and apply."""
+        self.click_until(L.FILTER, EC.visibility_of_element_located(L.DATE_FROM), message="'Filter' never opened")
+        for field, value in ((L.DATE_FROM, start), (L.DATE_TO, end)):
+            # Typing into a date input depends on the browser's locale; set the value as React reads it.
+            self.driver.execute_script(
+                "Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(arguments[0], arguments[1]);"
+                "arguments[0].dispatchEvent(new Event('input', {bubbles: true}));", self.find(field), value)
+        self.js_click(L.FILTER_APPLY)
+        return self
+
+    def today(self, offset: int = 0) -> str:
+        """The browser's own date, `offset` days on: the page sends its timezone with the filter."""
+        return self.driver.execute_script(
+            "const d = new Date(); d.setDate(d.getDate() + arguments[0]); return d.toLocaleDateString('en-CA');", offset)
+
+    def wait_for_no_match(self) -> None:
+        self.wait_with_timeout(30).until(lambda d: any(
+            e.text.strip() == L.NO_MATCH for e in d.find_elements(*ListingTableLocators.EMPTY_CELL)),
+            message="The table never said no record matches the filter")
+
     def download_csv(self) -> str:
         """Press 'Download CSV' and return the text of the file the page builds."""
         self.driver.execute_script(
