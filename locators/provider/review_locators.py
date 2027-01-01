@@ -11,7 +11,8 @@ class ReviewLocators:
     BUTTON = "//button[normalize-space()='{label}']"
     # Whatever could publish or unpublish: "Publish", "Publish Dataset", "Published", "Unpublish".
     PUBLISH_BUTTONS = (By.XPATH, "//button[starts-with(normalize-space(),'Publish') or starts-with(normalize-space(),'Unpublish')]")
-    TEXT = "//main//*[contains(normalize-space(text()),\"{text}\")]"
+    # The innermost element holding the sentence: React splits "This {noun} is ..." into several text nodes.
+    TEXT = "//main//*[contains(normalize-space(.),\"{text}\") and not(.//*[contains(normalize-space(.),\"{text}\")])]"
     TOAST = "//*[normalize-space(text())='{text}']"
     SEND_BACK_NOTE = (By.XPATH, "//div[@role='dialog']//textarea[@name='reviewNote']")
     SEND_BACK_CONFIRM = (By.XPATH, "//div[@role='dialog']//button[normalize-space()='Send back']")

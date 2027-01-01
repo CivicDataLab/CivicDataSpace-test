@@ -25,7 +25,8 @@ class ReviewPage(BasePage):
     def follow_nav_link(self, section: str) -> "ReviewPage":
         """Move by the sidebar, which keeps what the app already loaded (a URL load does not)."""
         self.js_click((By.XPATH, L.NAV_LINK.format(section=section)))
-        self.wait_with_timeout(30).until(EC.url_contains(f"/{section}"))
+        self.wait_with_timeout(30).until(lambda d: d.current_url.split("?")[0].rstrip("/").endswith(f"/{section}"),
+                                         message=f"The sidebar never reached /{section}")
         return self
 
     def review_row(self, title: str) -> tuple[str, str]:
@@ -64,7 +65,10 @@ class ReviewPage(BasePage):
 
     def press(self, label: str) -> "ReviewPage":
         """Click a control button once it is ready. Once only: a second Submit would be refused."""
-        self.wait_for_button(label)
+        # The design-system button marks itself disabled with aria-disabled while the item loads.
+        self.wait_with_timeout(45).until(
+            lambda d: self.wait_for_button(label).get_attribute("aria-disabled") != "true",
+            message=f"'{label}' stayed disabled on {self.driver.current_url}")
         self.js_click(self.button(label))
         return self
 
