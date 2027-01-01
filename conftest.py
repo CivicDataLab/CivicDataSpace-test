@@ -753,8 +753,8 @@ def pytest_collection_modifyitems(config, items):
             reason = _pending_pr_state(marker.args[0])
             if reason:
                 item.add_marker(pytest.mark.skip(reason=reason))
-        marker = item.get_closest_marker("deployed_pr")
-        if marker:
+        # Every one: a UI test can need both a backend and a frontend pull request.
+        for marker in item.iter_markers("deployed_pr"):
             reason = _deployed_pr_state(
                 marker.args[0], os.getenv("API_BASE_URL", ""), marker.kwargs.get("site")
             )
