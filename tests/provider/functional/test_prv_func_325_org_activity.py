@@ -56,8 +56,9 @@ def test_prv_func_325a_admin_reads_filters_and_downloads(driver, base_url, team,
         assert "Member" in page.headers(), page.headers()
 
         page.filter_by("action", "Submitted for review")
-        rows = page.wait_for_rows(lambda r: len(r) == 1, "the action filter never left one row", page.row_texts)
-        assert "Submitted for review" in rows[0] and editor_name in rows[0] and "Event" in rows[0], rows
+        rows = page.wait_for_rows(lambda r: len(r) == 1 and "Submitted for review" in r[0],
+                                  "the action filter never left only the submission", page.row_texts)
+        assert editor_name in rows[0] and "Event" in rows[0] and title in rows[0], rows
 
         content = page.download_csv()
         lines = content.lstrip("\ufeff").strip().splitlines()
