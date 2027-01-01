@@ -1,7 +1,8 @@
 # tests/api/smoke/test_api_170_publish_rights_by_role.py
 #
 # Who may publish and unpublish an organization's use case or collaborative.
-# api_056 covers create/update/delete/list per role; this is the publish switch.
+# api_056 covers create/update/delete/list per role; this is the publish switch,
+# and 170d/170e who may open a draft (DataSpaceBackend#411).
 # Accounts on dev (see api_056): 4 admin of test_org_4 and editor of test_org_5,
 # 5 admin of test_org_5 and viewer of test_org_4, 2 member of neither.
 #
@@ -116,3 +117,46 @@ def test_api_170c_editor_publishes_and_unpublishes(owner, kind):
             assert status(admin, kind, record_id) == expected, f"editor {verb} of {kind} {record_id} did not apply"
     finally:
         remove(admin, kind, record_id, EDITOR_ORG)
+
+
+def opens(api_or_client, kind, record_id, public_id):
+    """{read: the id it returned, or None} for every way to open this record."""
+    _, field, _, _, _ = KINDS[kind]
+    reads = {field: ("query($r: ID!){ %s(pk: $r){ id } }" % field, record_id)}
+    if kind == "collaborative":  # what its Preview page reads; a use case's page serves published ones only
+        reads["collaborativeBySlug"] = ("query($r: String!){ collaborativeBySlug(publicId: $r){ id } }", public_id)
+    out = {}
+    for name, (query, value) in reads.items():
+        body = api_or_client.gql(query, {"r": value}) if hasattr(api_or_client, "gql") else gql(api_or_client, query, {"r": value})
+        row = (body.get("data") or {}).get(name)
+        if row is None:
+            messages = [e.get("message", "") for e in body.get("errors") or []]
+            assert messages and all("does not exist" in m for m in messages), f"{name} of {value} failed for another reason: {body}"
+        out[name] = row and str(row["id"])
+    return out
+
+
+def public_id_of(admin, kind, record_id):
+    field = KINDS[kind][1]
+    return admin.gql("query($r: ID!){ %s(pk: $r){ publicId } }" % field, {"r": record_id})["data"][field]["publicId"]
+
+
+@pytest.mark.parametrize("caller", ["viewer", "outsider", "anonymous"])
+def test_api_170d_caller_without_change_rights_cannot_open_a_draft(owner, callers, record, caller):
+    kind, record_id = record
+    public_id = public_id_of(owner, kind, record_id)
+    assert set(opens(owner, kind, record_id, public_id).values()) == {record_id}, f"its admin cannot open draft {kind} {record_id}"
+    seen = opens(callers[caller], kind, record_id, public_id)
+    assert set(seen.values()) == {None}, f"{caller} opened draft {kind} {record_id}: {seen}"
+
+
+@pytest.mark.parametrize("kind", list(KINDS))
+def test_api_170e_editor_opens_a_colleagues_draft(owner, kind):
+    admin = links.account(EDITOR_ORG_ADMIN)
+    record_id = admin.create_draft(kind, f"zz-auto-pubrole-{uuid.uuid4().hex[:8]}", EDITOR_ORG)
+    try:
+        seen = opens(owner, kind, record_id, public_id_of(admin, kind, record_id))
+        assert set(seen.values()) == {record_id}, f"editor cannot open draft {kind} {record_id}: {seen}"
+    finally:
+        error = admin.delete(kind, record_id, EDITOR_ORG)
+        assert error is None, f"could not delete {kind} {record_id} from dev: {error}"
