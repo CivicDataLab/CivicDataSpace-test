@@ -1,0 +1,58 @@
+# pages/provider/activity_page.py
+#
+# The organisation's Activity page. Actions only; the tests assert. Rows, search
+# and empty states are the shared table's (ListingTablePage).
+
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
+
+from locators.provider.activity_locators import ActivityLocators as L
+from pages.provider.listing_table_page import ListingTablePage
+
+
+class ActivityPage(ListingTablePage):
+    def open(self, base_url: str, org_slug: str, query: str = "") -> "ActivityPage":
+        self.driver.get(f"{base_url.rstrip('/')}/dashboard/organization/{org_slug}/activity{query}")
+        return self
+
+    def wait_for_download_button(self):
+        return self.wait_with_timeout(45).until(EC.element_to_be_clickable(L.DOWNLOAD),
+                                                message=f"No 'Download CSV' button on {self.driver.current_url}")
+
+    def open_all_members(self) -> "ActivityPage":
+        self.wait_with_timeout(45).until(EC.element_to_be_clickable(L.ALL_TAB), message="No 'All members' tab")
+        self.click_until(L.ALL_TAB, lambda d: "view=all" in d.current_url, message="'All members' never opened")
+        return self
+
+    def open_member(self, member_id: str, name: str) -> "ActivityPage":
+        self.search(name)
+        link = (By.XPATH, L.MEMBER_LINK.format(member_id=member_id))
+        self.wait_with_timeout(30).until(EC.element_to_be_clickable(link), message=f"No member row for {name!r}")
+        self.click_until(link, EC.visibility_of_element_located(L.BACK), message=f"{name!r}'s log never opened")
+        return self
+
+    def headers(self) -> list[str]:
+        return [h.text.strip() for h in self.driver.find_elements(*L.HEADERS)]
+
+    def filter_by(self, what: str, option: str) -> "ActivityPage":
+        """Tick `option` in the 'Any action' / 'Any type' select of the Filter popover and apply it."""
+        select = (By.XPATH, L.FILTER_SELECT.format(what=what))
+        choice = (By.XPATH, L.FILTER_OPTION.format(option=option))
+        self.click_until(L.FILTER, EC.visibility_of_element_located(select), message="'Filter' never opened")
+        self.click_until(select, EC.visibility_of_element_located(choice), message=f"'Any {what}' never opened")
+        self.js_click(choice)
+        self.js_click(L.FILTER_APPLY)
+        return self
+
+    def download_csv(self) -> str:
+        """Press 'Download CSV' and return the text of the file the page builds."""
+        self.driver.execute_script(
+            "window.__csv = null; const make = URL.createObjectURL.bind(URL);"
+            "URL.createObjectURL = (blob) => { blob.text().then((t) => { window.__csv = t; }); return make(blob); };")
+        self.wait_for_download_button()
+        self.js_click(L.DOWNLOAD)
+        return self.wait_with_timeout(30).until(lambda d: d.execute_script("return window.__csv"),
+                                                message="'Download CSV' built no file")
+
+    def sideways_overflow(self) -> int:
+        return self.driver.execute_script("return document.documentElement.scrollWidth - window.innerWidth")
