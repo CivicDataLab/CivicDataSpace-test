@@ -11,6 +11,11 @@ from locators.provider.listing_table_locators import ListingTableLocators as L
 from pages.base_page import BasePage
 
 
+# A review badge stands where the row's status stood.
+BADGES = {"Draft": "Draft", "In review": "Draft", "Changes requested": "Draft",
+          "Published": "Published", "Unpublish requested": "Published"}
+
+
 class ListingTablePage(BasePage):
     """The listing table every provider dashboard section shares (see L).
 
@@ -83,7 +88,7 @@ class ListingTablePage(BasePage):
             for row in self.driver.find_elements(*L.ROWS):
                 title = row.find_element(By.XPATH, L.ROW_TITLE).get_attribute("title")
                 cells = [c.text.strip() for c in row.find_elements(By.XPATH, L.ROW_CELLS)]
-                status = next((c for c in cells if c in ("Draft", "Published")), None)
+                status = next((BADGES[c] for c in cells if c in BADGES), None)
                 out.append({"title": title, "status": status})
             return out
         except StaleElementReferenceException:  # the table re-rendered while reading
