@@ -2,8 +2,8 @@
 #
 # The Resources card on a collaborative's Content step: a published item of each kind
 # is found by name, connected, still there after a reload, and removed; the chips
-# narrow the results to one kind; a new item of each kind is made in its own editor in the drawer
-# and connected; a published
+# narrow the results to one kind; a new publication and a new event are published and
+# connected on save, and an empty form names what is missing; a published
 # collaborative shows its items but cannot change them; the drawer works from the
 # keyboard and fits a 390px phone; all four kinds made in the drawer reach the public page;
 # an event whose connect failed is kept and can be connected by search; a double press on Add
@@ -24,19 +24,13 @@ from selenium.webdriver.common.keys import Keys
 from locators.provider.create_collaborative_locators import CreateCollaborativeLocators as L
 from pages.provider.create_collaborative_page import CreateCollaborativePage
 from pages.provider.event_editor_page import EventEditorPage
-from pages.provider.create_dataset_page import CreateDatasetPage
-from pages.provider.create_publication_page import CreatePublicationPage
-from pages.provider.create_usecase_page import CreateUsecasePage
 from tests.api import collaborative_links as links
-from tests.api import publications as pub
-from tests.api import publish_ready
 from tests.api.publications import PDF_BYTES
+from tests.data.test_data import CollaborativeTestData
 
 pytestmark = [pytest.mark.functional, links.needs_resources_ui]
 # Add Event became the event editor itself, shown in the drawer.
 needs_event_editor = pytest.mark.deployed_pr("DataSpaceFrontend#615", site="HOME_URL_DEV")
-# The other three followed.
-needs_editors = pytest.mark.deployed_pr("DataSpaceFrontend#617", site="HOME_URL_DEV")
 CLOSE_EDITOR = (By.CSS_SELECTOR, "a[aria-label='Close editor']")
 
 LUMA = "https://lu.ma/embed/event/evt-zzauto/simple"
@@ -56,6 +50,15 @@ def make_event(driver, page, name, publish=True):
     page.wait_for_no_drawer(60)
 
 
+# choice in Add Resource -> (kind, its submit button, what an empty form asks for)
+FORMS = {
+    "Add Publication": ("publication", "Add Publication", [
+        "Upload a file.", "Enter a publication title.", "Enter a description.", "Select a publication type.",
+        "Select at least one sector.", "Select at least one geography."]),
+    "Create Use Case": ("usecase", "Create & Add Use Case", [
+        "Upload a thumbnail image.", "Enter a use case title.", "Add the content.", "Select at least one sector.",
+        "Select at least one SDG goal.", "Connect at least one dataset."]),
+}
 HEADINGS = {"dataset": "Datasets", "usecase": "Use Cases", "publication": "Publications", "event": "Events"}
 
 
@@ -76,31 +79,6 @@ def draft(provider_api, cleanup, writable_org):
     record_id = provider_api.create_draft("collaborative", f"zz-auto-res-{uuid.uuid4().hex[:8]}", writable_org)
     cleanup.track("collaborative", record_id, writable_org)
     return record_id
-
-
-def draft_in_drawer(driver, page, kind, name, path_to_file):
-    """Add Resource for a use case, publication or dataset: name it in its own editor, then close it."""
-    page.open_editor({"usecase": "Create Use Case", "publication": "Add Publication", "dataset": "Create Dataset"}[kind])
-    with page.in_editor({"usecase": "Create Use Case", "publication": "Add Publication", "dataset": "Add Dataset"}[kind]):
-        page.wait.until(lambda d: d.find_elements(*CLOSE_EDITOR))
-        if kind == "usecase":
-            editor = CreateUsecasePage(driver)
-            editor.enter_title(name)
-            editor.wait_until_synced()
-        elif kind == "dataset":
-            editor = CreateDatasetPage(driver)
-            editor.upload_datafiles(path_to_file)
-            editor.rename_in_header("datasetTitle", name)
-            editor.wait_until_synced()
-        else:
-            # A publication is made when its first step is saved, so it needs a file.
-            editor = CreatePublicationPage(driver)
-            editor.attach_file(path_to_file)
-            editor.press_continue()
-            page.wait_with_timeout(60).until(lambda d: "/publications/edit/" in page.frame_path(),
-                                             message="the publication was never saved")
-        page.js_click(CLOSE_EDITOR)
-    page.wait_for_no_drawer(60)
 
 
 def linked(api, collaborative_id, kind):
@@ -149,6 +127,16 @@ def test_prv_func_314b_chips_narrow_the_results_to_one_kind(open_content, draft,
             assert page.wait_for_results(word, want) == want, f"{chip} lists {page.search_results(word)}, expected {want}"
 
 
+@pytest.mark.parametrize("choice", list(FORMS))
+def test_prv_func_314c_empty_form_names_every_required_field(open_content, draft, provider_api, choice):
+    kind, submit, required = FORMS[choice]
+    page = open_content(draft).open_new(choice)
+    assert page.drawer_shows(required[:1], timeout=0) == required[:1], "the form shows an error before anything was pressed"
+    page.submit_drawer(submit)
+    assert page.drawer_shows(required) == [], f"the empty {choice} form does not ask for these; it shows: {page.drawer_text()[:600]!r}"
+    assert linked(provider_api, draft, kind) == [], f"an empty {choice} form connected something"
+
+
 @pytest.fixture
 def new_name(provider_api, writable_org):
     """A unique name. What a drawer made under it is unpublished and deleted, even if it was never connected."""
@@ -160,41 +148,31 @@ def new_name(provider_api, writable_org):
                 links.remove(provider_api, kind, row["id"], writable_org)
 
 
-def connected_record(api, collaborative_id, kind, org, fields, status="PUBLISHED"):
-    """The one record of `kind` the collaborative holds, in `status` and owned by `org`."""
+def connected_record(api, collaborative_id, kind, org, fields):
+    """The one record of `kind` the collaborative holds, published and owned by `org`."""
     field = links.LINKS[kind][0]
     found = links.read(api, collaborative_id, "%s { id status organization { id } %s }" % (field, fields))[field]
     assert len(found) == 1, f"collaborative {collaborative_id} holds {found} after making one {kind}"
     [record] = found
-    assert record["status"] == status, f"{kind} {record['id']} was connected as {record['status']}, not {status}: {record}"
+    assert record["status"] == "PUBLISHED", f"{kind} {record['id']} was connected but not published: {record}"
     assert str((record["organization"] or {}).get("id")) == str(links.orgs(api)[org]), f"{kind} does not belong to {org}: {record}"
     return record
 
 
-@needs_editors
-@pytest.mark.parametrize("kind", ["usecase", "publication", "dataset"])
-def test_prv_func_314d_each_other_kind_is_made_in_its_editor_and_connected(
-        driver, open_content, draft, provider_api, writable_org, sample_csv_path, tmp_path, kind):
-    """A use case, publication or dataset made in the drawer is connected as a draft of the organization."""
-    name = f"zzauto{uuid.uuid4().hex[:8]} {kind} from the drawer"
+def test_prv_func_314d_new_publication_is_published_and_connected(
+        open_content, draft, new_name, provider_api, writable_org, sector_name, tmp_path):
+    description = "zz-auto publication made from the Resources card"
     pdf = tmp_path / "zz-auto-made.pdf"
     pdf.write_bytes(PDF_BYTES)
-    page = open_content(draft)
-    try:
-        draft_in_drawer(driver, page, kind, name, str(pdf) if kind == "publication" else sample_csv_path)
-        page.wait_with_timeout(30).until(lambda d: linked(provider_api, draft, kind),
-                                         message=f"the {kind} was never connected")
-        fields = {"usecase": "title", "publication": "title blocks { id }", "dataset": "title resources { id }"}[kind]
-        record = connected_record(provider_api, draft, kind, writable_org, fields, status="DRAFT")
-        if kind == "publication":
-            assert len(record["blocks"]) == 1, record
-        else:
-            assert record["title"] == name, record
-        if kind == "dataset":
-            assert len(record["resources"]) == 1, f"the file uploaded in the drawer is not on the dataset: {record}"
-    finally:
-        for record_id in linked(provider_api, draft, kind):
-            links.remove(provider_api, kind, record_id, writable_org)
+    page = open_content(draft).open_new("Add Publication")
+    page.fill_new_publication(new_name, description, sector_name, "India", str(pdf))
+    page.submit_drawer("Add Publication").wait_for_no_drawer(90)
+    assert page.is_connected("Publications", new_name), f"{new_name!r} is not listed under Publications after it was made"
+    record = connected_record(provider_api, draft, "publication", writable_org,
+                              "title description sectors { name } geographies { name } blocks { id }")
+    got = {"title": record["title"], "description": record["description"], "sectors": [s["name"] for s in record["sectors"]],
+           "geographies": [g["name"] for g in record["geographies"]], "files": len(record["blocks"])}
+    assert got == {"title": new_name, "description": description, "sectors": [sector_name], "geographies": ["India"], "files": 1}
 
 
 @needs_event_editor
@@ -240,7 +218,7 @@ def test_prv_func_314g_drawer_works_from_the_keyboard(open_content, draft):
     assert page.focused_text() == "Add Resource", f"closing the editor left the focus on {page.focused_text()!r}"
 
 
-@needs_editors
+@needs_event_editor
 def test_prv_func_314h_card_and_drawers_fit_a_phone(open_content, draft, provider_api, writable_org):
     name = f"zzauto{uuid.uuid4().hex[:8]} event with a long name that has to wrap or be cut on a narrow phone screen"
     with links.published(provider_api, "event", writable_org, name) as event:
@@ -251,26 +229,26 @@ def test_prv_func_314h_card_and_drawers_fit_a_phone(open_content, draft, provide
         page.open_resource_chooser()
         problems["choices"] = page.sideways_overflow()
         page.press_escape().wait_for_no_drawer()
-        for choice, title in page.DRAWERS.items():
-            page.open_editor(choice)
-            with page.in_editor(title):
-                page.wait.until(lambda d: d.find_elements(*CLOSE_EDITOR))
-                extra = page.driver.execute_script("return document.documentElement.scrollWidth - innerWidth")
-                problems[choice] = [f"the editor is {extra}px too wide"] if extra > 1 else []
-                page.js_click(CLOSE_EDITOR)
-            page.wait_for_no_drawer(30)
-        for kind in HEADINGS:
-            for record_id in linked(provider_api, draft, kind):
-                if record_id != str(event):
-                    links.remove(provider_api, kind, record_id, writable_org)
+        for choice in page.DRAWERS:
+            page.open_new(choice)
+            if choice == "Add Event":
+                with page.in_editor():
+                    page.wait.until(lambda d: d.find_elements(*CLOSE_EDITOR))
+                    extra = page.driver.execute_script("return document.documentElement.scrollWidth - innerWidth")
+                    problems[choice] = [f"the editor is {extra}px too wide"] if extra > 1 else []
+                    page.js_click(CLOSE_EDITOR)
+                page.wait_for_no_drawer(30)
+                continue
+            problems[choice] = page.sideways_overflow()
+            page.press_escape().wait_for_no_drawer()
     problems = {where: found for where, found in problems.items() if found}
     assert not problems, f"wider than a 390px screen: {problems}"
 
 
-@needs_editors
+@needs_event_editor
 @pytest.mark.timeout(600)
 def test_prv_func_314i_all_four_kinds_from_the_drawer_to_the_public_page(
-        driver, base_url, open_content, provider_api, writable_org, sample_csv_path, tmp_path):
+        driver, base_url, open_content, provider_api, writable_org, sector_name, sample_csv_path, sample_logo_path, tmp_path):
     """The whole journey: make one of each kind on one collaborative, publish it on screen, and read its public page."""
     word = f"zzauto{uuid.uuid4().hex[:8]}"
     names = {heading: f"{word} new {kind}" for kind, heading in HEADINGS.items()}
@@ -279,22 +257,20 @@ def test_prv_func_314i_all_four_kinds_from_the_drawer_to_the_public_page(
     collaborative = f"{word} journey"
     cid = links.ready(provider_api, "collaborative", writable_org, collaborative)
     try:
-        page = open_content(cid)
+        # The use case drawer starts with the collaborative's own datasets, so its search does not offer those.
         held = linked(provider_api, cid, "dataset")
-        make_event(driver, page, names["Events"])
-        for kind, heading in (("dataset", "Datasets"), ("publication", "Publications"), ("usecase", "Use Cases")):
-            draft_in_drawer(driver, page, kind, names[heading], str(pdf) if kind == "publication" else sample_csv_path)
-        # Made as drafts in the drawer; filled in and published through the API, as their own editors' tests cover that.
-        made = {kind: [i for i in linked(provider_api, cid, kind) if i not in (held if kind == "dataset" else [])]
-                for kind in ("dataset", "publication", "usecase")}
-        client = provider_api.client
-        publish_ready.make_dataset_publishable(client, made["dataset"][0], tags=("zz-auto",))
-        publish_ready.make_use_case_publishable(client, made["usecase"][0])
-        done = pub.update(client, made["publication"][0], **{**pub.complete_fields(client), "title": names["Publications"]})
-        assert done["success"], done
-        for kind, ids in made.items():
-            links.set_published(provider_api, kind, ids[0])
+        dataset = next(title for i, title in provider_api.published("dataset", 5) if i not in held)
         page = open_content(cid)
+        page.open_new_dataset_sheet()
+        page.fill_new_dataset(names["Datasets"], "zz-auto dataset", sector_name, "CC BY 4.0 (Attribution)", sample_csv_path)
+        page.save_new_dataset().wait_for_no_drawer(90)
+        page.open_new("Add Publication")
+        page.fill_new_publication(names["Publications"], "zz-auto publication", sector_name, "India", str(pdf))
+        page.submit_drawer("Add Publication").wait_for_no_drawer(90)
+        make_event(driver, page, names["Events"])
+        page.open_new("Create Use Case")
+        page.fill_new_usecase(names["Use Cases"], "zz-auto use case", sector_name, CollaborativeTestData.SDG_GOALS, dataset, sample_logo_path)
+        page.submit_drawer("Create & Add Use Case").wait_for_no_drawer(90)
         missing = [h for h, name in names.items() if not page.is_connected(h, name)]
         assert not missing, f"made in the drawer but not listed on the card: {missing}"
 
