@@ -53,6 +53,7 @@ def test_prv_func_215a_dashboard_is_saved_and_replaced(builder, provider_api):
     [(dash_id, name, link)] = _wait_dashboards(page, provider_api, uc_id, lambda rows: len(rows) == 1, f"saving {first}")
     assert (name, link) == (title, first), f"use case {uc_id}: dashboard {dash_id} saved as {(name, link)}, expected {(title, first)}"
 
+    page.reload()  # so the editor knows the saved dashboard; 215c covers saving again at once
     page.save_dashboard(second)
     rows = _wait_dashboards(page, provider_api, uc_id, lambda rows: [r[2] for r in rows] == [second], f"saving {second}")
     assert rows[0][0] == dash_id, f"use case {uc_id}: a second save added dashboard {rows[0][0]} instead of updating {dash_id}"
@@ -69,3 +70,12 @@ def test_prv_func_215b_refused_host_saves_nothing(builder, provider_api):
         f"use case {uc_id}: Dashboard URL did not refuse {link}")
     page.wait_until_synced(confirm=False)
     assert _dashboards(provider_api, uc_id) == [], f"use case {uc_id}: the refused link {link} was saved"
+
+
+def test_prv_func_215c_double_press_saves_one_dashboard(builder, provider_api):
+    """Only one dashboard is allowed, also when Save Dashboard is pressed twice."""
+    page, uc_id, _ = builder
+    page.save_dashboard(ALLOWED.format(uuid.uuid4().hex[:8]), presses=2)
+    page.wait_until_synced(confirm=False)
+    rows = _wait_dashboards(page, provider_api, uc_id, lambda rows: rows, "a double press on Save Dashboard")
+    assert len(rows) == 1, f"use case {uc_id}: a double press saved {len(rows)} dashboards: {rows}"
