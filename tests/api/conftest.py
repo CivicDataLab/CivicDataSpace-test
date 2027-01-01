@@ -13,8 +13,10 @@
 #   TEST_PASSWORD_1        - Test user password (shared with UI tests)
 
 import base64
+import fcntl
 import json
 import os
+import tempfile
 import time
 from typing import Optional
 
@@ -22,6 +24,27 @@ import pytest
 import requests
 
 from tests.api.client import APIClient, GraphQLClient
+
+# Fixtures that switch an account's activity tracking on
+TRACKING_FIXTURES = {"tracked_org", "tracking_on"}
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_protocol(item):
+    """A test that switches activity tracking on runs while no other API test does.
+
+    The workers share the accounts, and creating a collaborative or uploading a file fails while the
+    account's tracking is on (DataSpaceBackend#409). Around the whole protocol, not in a fixture,
+    because module fixtures create records too. Every test passes the gate first, so a waiting
+    tracking test holds the next ones back instead of waiting for a moment when none runs.
+    """
+    alone = bool(TRACKING_FIXTURES & set(getattr(item, "fixturenames", ())))
+    tmp = tempfile.gettempdir()
+    with open(os.path.join(tmp, "cds-api-tests.lock"), "w") as tests:
+        with open(os.path.join(tmp, "cds-api-gate.lock"), "w") as gate:
+            fcntl.flock(gate, fcntl.LOCK_EX)
+            fcntl.flock(tests, fcntl.LOCK_EX if alone else fcntl.LOCK_SH)
+        return (yield)
 
 
 
