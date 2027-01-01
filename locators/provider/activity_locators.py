@@ -19,4 +19,8 @@ class ActivityLocators:
     FILTER = (By.XPATH, "//main//button[normalize-space()='Filter']")
     FILTER_SELECT = "//button[normalize-space()='Any {what}']"
     FILTER_OPTION = "//*[@role='listbox']//button[@role='option' and normalize-space()='{option}']"
+    # The date range's two inputs, "From" and "To".
+    DATE_FROM = (By.NAME, "createdAt-min")
+    DATE_TO = (By.NAME, "createdAt-max")
+    NO_MATCH = "No records match your filters"
     FILTER_APPLY = (By.XPATH, "//button[normalize-space()='Apply']")
