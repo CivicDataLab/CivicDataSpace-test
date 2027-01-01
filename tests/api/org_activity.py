@@ -9,9 +9,8 @@ import pytest
 
 from tests.api import publications as pub
 
-# TODO: fill in both numbers once the pull requests exist; until then every test marked with these skips.
-BE_ACTIVITY_PR = "DataSpaceBackend#0"
-FE_ACTIVITY_PR = "DataSpaceFrontend#0"
+BE_ACTIVITY_PR = "DataSpaceBackend#420"
+FE_ACTIVITY_PR = "DataSpaceFrontend#621"
 needs_activity_api = pytest.mark.deployed_pr(BE_ACTIVITY_PR)
 needs_activity_ui = pytest.mark.deployed_pr(FE_ACTIVITY_PR, site="HOME_URL_DEV")
 
