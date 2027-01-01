@@ -32,7 +32,8 @@ def _wait_for_row_buttons(table, name, expected):
     seen = []
 
     def matches(_):
-        seen[:] = table.row_buttons(name, wait=0)
+        # "Request unpublish" arrives with its own pull request (test_prv_func_321).
+        seen[:] = [b for b in table.row_buttons(name, wait=0) if not b.startswith("Request unpublish")]
         return seen == expected
 
     try:
