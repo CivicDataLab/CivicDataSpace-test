@@ -11,7 +11,6 @@ from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from pages.provider.editor_wizard_page import EditorWizardPage
-from locators.provider.create_dataset_locators import CreateDatasetLocators as D
 from locators.provider.create_collaborative_locators import CreateCollaborativeLocators as L
 from locators.provider.editor_wizard_locators import EditorWizardLocators as W
 
@@ -213,20 +212,7 @@ class CreateCollaborativePage(EditorWizardPage):
         """Open the form behind a choice of Add Resource, e.g. "Add Event"."""
         return self.choose_resource(choice).wait_for_drawer(self.DRAWERS[choice])
 
-    def open_editor(self, choice: str):
-        """Choose `choice` of Add Resource and wait for its editor's drawer. A dataset asks its type first."""
-        self.choose_resource(choice)
-        if choice == "Create Dataset":
-            self.click_until((By.XPATH, D.DATA_DATASET_CARD), EC.element_to_be_clickable((By.XPATH, D.CREATE_DATASET_BUTTON)),
-                             message="The dataset type was never chosen")
-            self.js_click((By.XPATH, D.CREATE_DATASET_BUTTON))
-        return self.wait_for_drawer(self.DRAWERS[choice])
-
-    def frame_path(self) -> str:
-        """The address of the editor in the drawer; call inside in_editor()."""
-        return self.driver.execute_script("return location.pathname")
-
-    # Every choice of Add Resource is the item's own editor, in a frame (DataSpaceFrontend#615, #617)
+    # Add Event is the event editor itself, in a frame (DataSpaceFrontend#615)
     @contextmanager
     def in_editor(self, title: str = "Add Event"):
         """Work inside the drawer's editor; the block is left back on the card's page."""
