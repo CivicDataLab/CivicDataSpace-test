@@ -30,6 +30,11 @@ BE_UNPUB_PR = "DataSpaceBackend#416"
 FE_UNPUB_PR = "DataSpaceFrontend#613"
 needs_unpublish_api = pytest.mark.deployed_pr(BE_UNPUB_PR)
 needs_unpublish_ui = pytest.mark.deployed_pr(FE_UNPUB_PR, site="HOME_URL_DEV")
+# So did the "what changed since the last review" view.
+BE_CHANGES_PR = "DataSpaceBackend#417"
+FE_CHANGES_PR = "DataSpaceFrontend#614"
+needs_changes_api = pytest.mark.deployed_pr(BE_CHANGES_PR)
+needs_changes_ui = pytest.mark.deployed_pr(FE_CHANGES_PR, site="HOME_URL_DEV")
 
 ORG, ADMIN, EDITOR = "test_org_5", 5, 4
 VIEWER_ORG, VIEWER_ORG_ADMIN, VIEWER = "test_org_4", 4, 5
@@ -361,6 +366,12 @@ def request_unpublish(api, record, note):
     return api.gql(
         "mutation($t: ReviewItemType!, $i: String!, $n: String!){ requestUnpublish(itemType: $t, itemId: $i, note: $n){ %s } }"
         % UNPUB_REVIEW, {"t": KINDS[record.kind][0], "i": str(record.id), "n": note}, api._owner(record.org))
+
+
+def changes_body(api, review_id, org):
+    """What differs from the version the item was last reviewed as."""
+    return api.gql("query($r: ID!){ reviewChanges(reviewId: $r){ baselineAt changes { label before after } } }",
+                   {"r": review_id}, api._owner(org))
 
 
 def access_body(api, record, fields=REVIEW):
