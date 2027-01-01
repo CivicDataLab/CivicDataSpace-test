@@ -610,13 +610,22 @@ jobs:
               tests/api/functional/test_api_func_006_resource_upload_matrix.py
               tests/api/functional/test_api_func_007_prompt_dataset_matrix.py
               tests/api/functional/test_api_func_008_consumer_visibility.py
-          # The publish review flow: a leg each, both are POST-heavy.
-          - name: review-lifecycle
+          # The publish review flow. Each file makes 800-950 POSTs, too near
+          # the hourly allowance, so each is split in two with -k.
+          - name: review-lifecycle-editor
             files: >-
-              tests/api/functional/test_api_func_011_review_lifecycle.py
+              tests/api/functional/test_api_func_011_review_lifecycle.py -k editor
+          - name: review-lifecycle-admin
+            files: >-
+              tests/api/functional/test_api_func_011_review_lifecycle.py -k admin
           - name: review-roles
             files: >-
               tests/api/functional/test_api_func_012_review_roles_and_side_doors.py
+              -k "outsiders or view_only"
+          - name: review-rules
+            files: >-
+              tests/api/functional/test_api_func_012_review_roles_and_side_doors.py
+              -k "not (outsiders or view_only)"
     name: api-matrix (${{ matrix.part.name }})
     env: *api_env
 
