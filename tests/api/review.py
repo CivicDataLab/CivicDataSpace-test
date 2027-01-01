@@ -26,8 +26,8 @@ FE_PR = "DataSpaceFrontend#611"
 needs_review_api = pytest.mark.deployed_pr(BE_PR)
 needs_review_ui = pytest.mark.deployed_pr(FE_PR, site="HOME_URL_DEV")
 # Unpublish requests came after the review flow, in their own pull requests (same TODO).
-BE_UNPUB_PR = "DataSpaceBackend#0000"
-FE_UNPUB_PR = "DataSpaceFrontend#0000"
+BE_UNPUB_PR = "DataSpaceBackend#416"
+FE_UNPUB_PR = "DataSpaceFrontend#613"
 needs_unpublish_api = pytest.mark.deployed_pr(BE_UNPUB_PR)
 needs_unpublish_ui = pytest.mark.deployed_pr(FE_UNPUB_PR, site="HOME_URL_DEV")
 
