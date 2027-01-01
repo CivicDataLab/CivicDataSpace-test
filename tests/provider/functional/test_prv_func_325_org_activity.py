@@ -6,12 +6,11 @@
 # logged under their name. What is recorded and who may read it through the API
 # is test_api_func_015. Records are made through the API and removed by the admin.
 
-import time
-
 import pytest
 
 from locators.consumer.dataset_detail_locators import DatasetDetailLocators
 from locators.provider.activity_locators import ActivityLocators
+from locators.homepage_locators import HomepageLocators
 from pages.consumer.dataset_detail_page import DatasetDetailPage
 from pages.provider.activity_page import ActivityPage
 from pages.provider.review_page import ReviewPage
@@ -131,12 +130,10 @@ def test_prv_func_325d_member_download_click_adds_one_named_row(driver, base_url
         RouteIPage(driver).sign_in_as(base_url, EDITOR)
         page = DatasetDetailPage(driver)
         page.open(base_url, dataset)
+        page.open_tab("data")
+        # The header's avatar shows once React has the session; before that the link is a plain one.
+        page.find(HomepageLocators.LOGOUT_PROFILE_LOGO)
         link = page.find(DatasetDetailLocators.FILE_DOWNLOAD)
-        # Before the session has loaded the link is a plain one, with no token.
-        page.wait_with_timeout(30).until(lambda d: d.execute_script(
-            "return performance.getEntriesByName(location.origin + '/api/auth/session')"
-            ".some((e) => e.responseEnd > 0)"), message="The page never loaded its session")
-        time.sleep(2)  # nothing on the page shows that React has taken the session in
         driver.execute_script(
             "window.__link = null; const ask = window.fetch.bind(window);"
             "window.fetch = (url, opts) => ask(url, opts).then((r) => {"
