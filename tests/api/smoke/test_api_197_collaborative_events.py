@@ -157,7 +157,7 @@ def nothing_connected(owner):
         links.remove(owner, "collaborative", collaborative_id, links.ORG)
 
 
-@pytest.mark.parametrize("kind", ["publication", "event"])
+@pytest.mark.parametrize("kind", ["dataset", "usecase", "publication", "event"])
 def test_api_197g_one_connected_item_is_enough_to_publish(owner, nothing_connected, kind):
     with links.published(owner, kind) as record_id:
         links.connect(owner, nothing_connected, kind, record_id)
