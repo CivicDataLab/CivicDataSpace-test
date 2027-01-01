@@ -5,11 +5,10 @@
 #   `updateOrganization` copied the uploaded file into the activity record's JSON
 #   column ("Object of type InMemoryUploadedFile is not JSON serializable").
 #   Every test account has tracking off, which hides the bug, so the test turns it
-#   on for account 5 through /auth/user/consent/ and restores it afterwards.
+#   on for account 4 through /auth/user/consent/ and restores it afterwards.
 # - `updateUser` ignored `profilePicture: null`, so a picture could not be removed.
 #
-# Account 5, admin of test_org_5, not account 4: most API tests make collaboratives as
-# account 4, and those fail while its tracking is on (DataSpaceBackend#409). The logo and
+# Account 4 is admin of test_org_4 (tests/api/collaborative_links.py). The logo and
 # the profile picture it starts with are downloaded first and uploaded back at teardown.
 
 import json
@@ -23,30 +22,29 @@ from tests.api import collaborative_links as links
 pytestmark = [pytest.mark.api, pytest.mark.smoke,
               pytest.mark.xdist_group("activity-tracking")]
 
-OWNER, ORG = 5, "test_org_5"
 DATA = Path(__file__).parents[2] / "data"
 UPDATE_ORG = ("mutation($input: OrganizationInputPartial!){ updateOrganization(input: $input){ __typename "
               "... on TypeOrganization { logo { name } } ... on OperationInfo { messages { message } } } }")
 UPDATE_USER = "mutation($input: UpdateUserInput!){ updateUser(input: $input){ profilePicture { name } } }"
-ME = "{ me { bio profilePicture { name url } organizationMemberships { organization { id name organizationTypes logo { name url } } } } }"
+ME = "{ me { bio profilePicture { name url } organizationMemberships { organization { id name logo { name url } } } } }"
 
 
 @pytest.fixture(scope="module")
 def owner():
-    return links.account(OWNER)
+    return links.account(links.OWNER)
 
 
 def me(owner):
     body = owner.gql(ME)
-    assert not body.get("errors"), f"reading account {OWNER} failed: {body['errors']}"
+    assert not body.get("errors"), f"reading account {links.OWNER} failed: {body['errors']}"
     return body["data"]["me"]
 
 
 def org_of(owner):
     org = next((m["organization"] for m in me(owner)["organizationMemberships"]
-                if m["organization"]["name"] == ORG), None)
+                if m["organization"]["name"] == links.ORG), None)
     if not org:
-        pytest.skip(f"account {OWNER} is not a member of {ORG!r} on this environment")
+        pytest.skip(f"account {links.OWNER} is not a member of {links.ORG!r} on this environment")
     return org
 
 
@@ -85,10 +83,10 @@ def original(image):
 
 @pytest.fixture
 def tracked_org(owner):
-    """test_org_5 and its slug, with tracking on for account 5; logo and consent restored afterwards."""
-    org, slug = org_of(owner), owner.org_slug(ORG)
+    """test_org_4 and its slug, with tracking on for account 4; logo and consent restored afterwards."""
+    org, slug = org_of(owner), owner.org_slug(links.ORG)
     was_tracking, logo = tracking(owner), original(org["logo"])
-    assert tracking(owner, True) is True, f"account {OWNER}: activity tracking did not switch on"
+    assert tracking(owner, True) is True, f"account {links.OWNER}: activity tracking did not switch on"
     try:
         yield org, slug
     finally:
@@ -96,51 +94,51 @@ def tracked_org(owner):
         if logo:
             body = multipart(owner, UPDATE_ORG, {"input": {"id": org["id"], "logo": None}},
                              "variables.input.logo", *logo, org=slug)
-            assert not body.get("errors"), f"{ORG}: could not restore the logo: {body['errors']}"
+            assert not body.get("errors"), f"{links.ORG}: could not restore the logo: {body['errors']}"
 
 
 @pytest.fixture
 def picture(owner):
-    """Account 5 with a profile picture; the one it started with is uploaded back afterwards."""
+    """Account 4 with a profile picture; the one it started with is uploaded back afterwards."""
     start = original(me(owner)["profilePicture"])
     if not start:
         body = multipart(owner, UPDATE_USER, {"input": {"profilePicture": None}}, "variables.input.profilePicture",
                          "sample_profile_image.png", (DATA / "sample_profile_image.png").read_bytes())
         assert not body.get("errors"), f"uploading a profile picture failed: {body['errors']}"
-    assert me(owner)["profilePicture"], f"account {OWNER} has no profile picture to remove"
+    assert me(owner)["profilePicture"], f"account {links.OWNER} has no profile picture to remove"
     yield
     if start:
         body = multipart(owner, UPDATE_USER, {"input": {"profilePicture": None}},
                          "variables.input.profilePicture", *start)
-        assert not body.get("errors"), f"could not restore account {OWNER}'s profile picture: {body['errors']}"
+        assert not body.get("errors"), f"could not restore account {links.OWNER}'s profile picture: {body['errors']}"
 
 
 def test_api_124a_replacing_an_org_logo_with_activity_tracking_on(owner, tracked_org):
     org, slug = tracked_org
     assert tracking(owner) is True, "activity tracking is off, so this would not reach the bug"
     # The dashboard sends the organization type along with the new logo
-    body = multipart(owner, UPDATE_ORG, {"input": {"id": org["id"], "organizationTypes": org["organizationTypes"], "logo": None}},
+    body = multipart(owner, UPDATE_ORG, {"input": {"id": org["id"], "organizationTypes": "NGO", "logo": None}},
                      "variables.input.logo", "sample_logo.png", (DATA / "sample_logo.png").read_bytes(), org=slug)
-    assert not body.get("errors"), f"{ORG}: replacing the logo with tracking on failed: {body['errors']}"
+    assert not body.get("errors"), f"{links.ORG}: replacing the logo with tracking on failed: {body['errors']}"
     result = body["data"]["updateOrganization"]
-    assert result["__typename"] == "TypeOrganization", f"{ORG}: replacing the logo was refused: {result}"
+    assert result["__typename"] == "TypeOrganization", f"{links.ORG}: replacing the logo was refused: {result}"
     stored = org_of(owner)["logo"]
     assert stored and stored["name"] != (org["logo"] or {}).get("name"), (
-        f"{ORG}: logo was not replaced: was {org['logo']}, now {stored}")
+        f"{links.ORG}: logo was not replaced: was {org['logo']}, now {stored}")
 
 
 def test_api_124b_null_removes_the_profile_picture(owner, picture):
     body = owner.gql(UPDATE_USER, {"input": {"profilePicture": None}})
     assert not body.get("errors"), f"updateUser with profilePicture null failed: {body['errors']}"
     stored = me(owner)["profilePicture"]
-    assert stored is None, f"account {OWNER}: profile picture sent as null is still stored: {stored}"
+    assert stored is None, f"account {links.OWNER}: profile picture sent as null is still stored: {stored}"
 
 
 def test_api_124c_leaving_the_profile_picture_out_keeps_it(owner, picture):
     bio = me(owner)["bio"]
     body = owner.gql(UPDATE_USER, {"input": {"bio": bio or ""}})
     assert not body.get("errors"), f"updateUser without profilePicture failed: {body['errors']}"
-    assert me(owner)["profilePicture"], f"account {OWNER}: profile picture left out of the update was removed"
+    assert me(owner)["profilePicture"], f"account {links.OWNER}: profile picture left out of the update was removed"
 
 
 def test_api_124d_collaborative_can_be_made_with_activity_tracking_on(owner, tracked_org):
@@ -150,4 +148,4 @@ def test_api_124d_collaborative_can_be_made_with_activity_tracking_on(owner, tra
     body = owner.gql("mutation{ addCollaborative { __typename ... on TypeCollaborative { id } } }", None, tracked_org[1])
     assert not body.get("errors"), f"creating a collaborative with tracking on failed: {body['errors']}"
     tracking(owner, False)  # deleting is recorded too
-    links.remove(owner, "collaborative", body["data"]["addCollaborative"]["id"], ORG)
+    links.remove(owner, "collaborative", body["data"]["addCollaborative"]["id"], links.ORG)
