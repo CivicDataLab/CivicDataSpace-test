@@ -177,11 +177,21 @@ class ListingTablePage(BasePage):
 
     # ─── Row actions and their confirm dialog ────────────────────────────────
 
-    def row_buttons(self, title: str) -> list[str]:
-        """The labels of a row's action buttons ('Edit Foo', 'Unpublish', 'Delete'), read from their text."""
+    def row_buttons(self, title: str, wait: int = 20) -> list[str]:
+        """The labels of a row's action buttons ('Edit Foo', 'Unpublish', 'Delete'), read from their text.
+
+        A published organisation row gets its buttons only once the page knows who may publish, so
+        wait up to `wait` seconds for the first one; 0 reads what is there now.
+        """
         row = (By.XPATH, L.ROW_BY_TITLE.format(title=title))
         self.wait_with_timeout(20).until(EC.visibility_of_element_located(row), message=f"No row titled {title!r}")
-        return [b.get_attribute("textContent").strip() for b in self.driver.find_elements(By.XPATH, L.ROW_BY_TITLE.format(title=title) + "//td[last()]//button")]
+        buttons = (By.XPATH, L.ROW_BY_TITLE.format(title=title) + "//td[last()]//button")
+        if wait:
+            try:
+                self.wait_with_timeout(wait).until(lambda d: self.present_now(buttons))
+            except TimeoutException:
+                return []
+        return [b.get_attribute("textContent").strip() for b in self.present_now(buttons)]
 
     def toast_shown(self, text: str, timeout: int = 10) -> bool:
         try:

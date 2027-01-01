@@ -102,8 +102,6 @@ def test_prv_func_211b_review_readiness_and_the_published_chart_lifecycle(
     table.search(name)
     rows = table.wait_for_rows(lambda r: [x["title"] for x in r] == [name], f"The chart {name!r} is not listed")
     assert rows[0]["status"] == "Published"
-    # The buttons of a published org row appear once the page knows who may publish here.
-    table.wait_with_timeout(30).until(lambda d: table.row_buttons(name), message="A published row offers no buttons")
     buttons = " | ".join(table.row_buttons(name))
     assert "Unpublish" in buttons and "Delete" in buttons, f"A published row offers {buttons!r}"
     assert "Edit" not in buttons, f"A published chart offers Edit: {buttons!r}"
