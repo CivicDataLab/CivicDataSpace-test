@@ -10,6 +10,7 @@ tests/provider/functional/test_prv_func_101_dataset_wizard_validation.py::test_p
 tests/provider/functional/test_prv_func_101_dataset_wizard_validation.py::test_prv_func_101_13_description_counter_shows_over_limit  # DataSpaceFrontend#529
 tests/provider/functional/test_prv_func_101_dataset_wizard_validation.py::test_prv_func_101_14_over_limit_description_rejected_visibly  # DataSpaceFrontend#528
 tests/provider/functional/test_prv_func_202_aimodel_wizard_validation.py::test_prv_func_202d_timeout_bounds  # DataSpaceBackend#292
+tests/provider/functional/test_prv_func_215_usecase_dashboard.py::test_prv_func_215c_double_press_saves_one_dashboard  # no card yet: Save Dashboard stays pressable while it saves, so a second press adds a second dashboard
 tests/consumer/functional/test_con_auth_flows.py::TestValidationCopy  # DataSpaceKeycloakTheme#49
 tests/api/smoke/test_api_108_resource_schema_format_change.py::test_column_format_change_is_kept_or_refused  # DataSpaceBackend#347
 tests/provider/functional/test_prv_func_229_admin_page_outsider.py::test_prv_func_229a_admin_page_is_refused_to_an_account_without_admin_rights[5-viewer]  # DataSpaceFrontend#574
@@ -45,4 +46,5 @@ tests/api/smoke/test_api_171_published_record_is_frozen.py::test_api_171_publish
 tests/api/smoke/test_api_171_published_record_is_frozen.py::test_api_171_published_record_refuses_changes[collaborative-remove-supporter]  # DataSpaceBackend#403: remove partner/supporter has no draft-status check, applies to a published record
 tests/provider/functional/test_prv_func_292_publish_refused_by_api.py::test_prv_func_292_refused_publish_says_why_and_stays_a_draft[usecase]  # DataSpaceFrontend#602: refused publish toasts the raw GraphQL error JSON, not the reason
 tests/api/smoke/test_api_124_org_logo_replace_and_profile_picture_removal.py::test_api_124d_collaborative_can_be_made_with_activity_tracking_on  # DataSpaceBackend#409: Collaborative is not in the backend's activity registry, so creating one fails while the user has activity tracking on
+tests/api/smoke/test_api_124_org_logo_replace_and_profile_picture_removal.py::test_api_124e_dataset_file_can_be_uploaded_with_activity_tracking_on  # no card yet: createFileResources hands the activity recorder a list, so uploading fails while the user has activity tracking on
 tests/api/smoke/test_api_104_dataset_data_and_download.py::test_api_104g_signed_in_download_gets_the_file  # DataSpaceBackend#410: a signed-in download answers 500 "no running event loop"

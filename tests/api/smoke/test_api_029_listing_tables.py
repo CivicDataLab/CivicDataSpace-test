@@ -191,6 +191,8 @@ def test_ai_models_table_filters_on_the_snake_case_field_name(anon_graphql_clien
 
 # ─── statusCounts ignores the status filter itself (not vacuous) ──────────
 
+# Parallel tests publish and unpublish records between the two reads; a real mismatch fails every try
+@pytest.mark.flaky(reruns=2, reruns_delay=2, only_rerun="AssertionError")
 @pytest.mark.regression
 @pytest.mark.parametrize("query_name", ["useCasesTable", "collaborativesTable", "publicationsTable"])
 def test_status_counts_ignore_the_status_filter_itself(anon_graphql_client, query_name):

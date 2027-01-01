@@ -7,7 +7,9 @@ from selenium.webdriver import Keys
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
+from selenium.common.exceptions import (
+    ElementNotInteractableException, StaleElementReferenceException, TimeoutException,
+)
 from selenium.webdriver.support.ui import WebDriverWait
 from pages.base_page import BasePage
 from locators.provider.editor_wizard_locators import EditorWizardLocators as W
@@ -407,7 +409,10 @@ class EditorWizardPage(BasePage):
             " && e.textContent.trim() === 'Unsaved changes') || null;"
         )
         if unsaved:
-            ActionChains(self.driver).move_to_element(unsaved).click().perform()
+            try:
+                ActionChains(self.driver).move_to_element(unsaved).click().perform()
+            except (ElementNotInteractableException, StaleElementReferenceException):
+                pass  # the header changed before the click: the save has already started
         saving = (By.XPATH, "//*[normalize-space(text())='Saving…']")
         saved = (By.XPATH, "//*[normalize-space(text())='All changes saved']")
         # The header flips to 'Unsaved changes' on any edit, so 'All changes saved'

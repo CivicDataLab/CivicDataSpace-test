@@ -68,10 +68,12 @@ class CreateUsecasePage(EditorWizardPage):
 
     # ─── Builder: Embedded Dashboard ────────────────────────────────────────────
 
-    def save_dashboard(self, link: str):
+    def save_dashboard(self, link: str, presses: int = 1):
         """Paste `link` into Dashboard URL and press Save Dashboard."""
         self.clear_and_type(L.DASHBOARD_INPUT, link)
-        self.find(L.SAVE_DASHBOARD_BUTTON).click()
+        button = self.find(L.SAVE_DASHBOARD_BUTTON)
+        for _ in range(presses):
+            button.click()
         return self
 
     def dashboard_value(self) -> str:

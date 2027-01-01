@@ -12,6 +12,7 @@
 # the profile picture it starts with are downloaded first and uploaded back at teardown.
 
 import json
+import uuid
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,7 @@ pytestmark = [pytest.mark.api, pytest.mark.smoke,
 DATA = Path(__file__).parents[2] / "data"
 UPDATE_ORG = ("mutation($input: OrganizationInputPartial!){ updateOrganization(input: $input){ __typename "
               "... on TypeOrganization { logo { name } } ... on OperationInfo { messages { message } } } }")
+UPLOAD = "mutation($i: CreateFileResourceInput!){ createFileResources(fileResourceInput:$i){ id } }"
 UPDATE_USER = "mutation($input: UpdateUserInput!){ updateUser(input: $input){ profilePicture { name } } }"
 ME = "{ me { bio profilePicture { name url } organizationMemberships { organization { id name logo { name url } } } } }"
 
@@ -149,3 +151,18 @@ def test_api_124d_collaborative_can_be_made_with_activity_tracking_on(owner, tra
     assert not body.get("errors"), f"creating a collaborative with tracking on failed: {body['errors']}"
     tracking(owner, False)  # deleting is recorded too
     links.remove(owner, "collaborative", body["data"]["addCollaborative"]["id"], links.ORG)
+
+
+def test_api_124e_dataset_file_can_be_uploaded_with_activity_tracking_on(owner, tracked_org):
+    """Uploading a file to a dataset is recorded with the list of new files as the record, which fails the request."""
+    tracking(owner, False)  # so only the upload is recorded
+    dataset = owner.create_draft("dataset", f"zz-auto-tracked-{uuid.uuid4().hex[:8]}", links.ORG)
+    try:
+        assert tracking(owner, True) is True, "activity tracking did not switch on"
+        body = multipart(owner, UPLOAD, {"i": {"dataset": dataset, "files": [None]}}, "variables.i.files.0",
+                         "zz-auto-tracked.csv", b"state,value\nAssam,1\n", org=tracked_org[1])
+        assert not body.get("errors"), f"uploading a file to dataset {dataset} with tracking on failed: {body['errors']}"
+    finally:
+        tracking(owner, False)  # deleting is recorded too
+        error = owner.delete("dataset", dataset, links.ORG)
+        assert error is None, f"could not delete dataset {dataset} from dev: {error}"

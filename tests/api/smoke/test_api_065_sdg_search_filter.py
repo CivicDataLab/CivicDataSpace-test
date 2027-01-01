@@ -59,7 +59,7 @@ def _sdg_counts(anon_graphql_client, table):
     return counts, total
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture  # per test, so a retry counts again
 def sdg_ground_truth(anon_graphql_client):
     """A single SDG code that narrows both usecase and collaborative search
     (0 < matches < total for each), picked from the live data."""
@@ -80,6 +80,8 @@ def sdg_ground_truth(anon_graphql_client):
     pytest.skip("no single SDG code narrows both usecase and collaborative search on this environment")
 
 
+# Parallel tests publish and unpublish records between the two reads; a real mismatch fails every try
+@pytest.mark.flaky(reruns=2, reruns_delay=2, only_rerun="AssertionError")
 def test_unified_search_filters_by_sdg_code(anon_api_client, sdg_ground_truth):
     """Unified search's total for one SDG code matches the live count for
     that code, not the unfiltered total (the pre-#311 bug: the parameter is
@@ -127,6 +129,8 @@ def test_unified_search_exposes_an_sdgs_facet(anon_api_client):
     assert "sdgs" in aggs, f"no 'sdgs' key in aggregations: {sorted(aggs)}"
 
 
+# Parallel tests publish and unpublish records between the two reads; a real mismatch fails every try
+@pytest.mark.flaky(reruns=2, reruns_delay=2, only_rerun="AssertionError")
 @pytest.mark.parametrize("kind", ["usecase", "collaborative"])
 def test_per_type_search_filters_by_sdg_code(anon_api_client, sdg_ground_truth, kind):
     """`/api/search/<kind>/?sdgs=<code>` matches exactly the live count for
