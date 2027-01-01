@@ -44,9 +44,9 @@ def public_dataset_id(client):
     return results[0]["id"]
 
 
-def add_resource(client, dataset_id):
+def add_resource(client, dataset_id, name="qa.csv", content=b"a,b\n1,2\n"):
     _ok(_upload(client, "mutation($i: CreateFileResourceInput!){ createFileResources(fileResourceInput:$i){ id } }",
-                {"i": {"dataset": dataset_id, "files": [None]}}, "variables.i.files.0", "qa.csv", b"a,b\n1,2\n"),
+                {"i": {"dataset": dataset_id, "files": [None]}}, "variables.i.files.0", name, content),
         "createFileResources")
 
 

@@ -8,7 +8,7 @@
 
 import pytest
 
-from tests.api import review
+from tests.api import publish_ready, review
 from tests.api.review import ORG, VIEWER_ORG, assert_refused, ok, parents, team_fixture  # noqa: F401 (fixtures)
 
 pytestmark = [pytest.mark.api, pytest.mark.functional, review.needs_changes_api]
@@ -52,3 +52,18 @@ def test_api_func_014_review_changes(team, parents, kind):
         ok(review.edit(editor, item, again), f"renaming {what} after it was unpublished")
         third = ok(review.submit(editor, item), f"submitting {what} again")
         _assert_renamed(_changes(admin, third["id"], what), renamed, again, f"{what} after an unpublish request")
+
+
+@review.needs_file_changes_api
+def test_api_func_014_review_changes_one_per_file(team, parents):
+    """A file added after a send back is one change, not one per setting and column."""
+    editor, admin = team["editor"], team["admin"]
+    with review.record(editor, admin, "dataset", ORG, None) as item:
+        first = ok(review.submit(editor, item), f"submitting dataset {item.id}")
+        ok(review.send_back(admin, first["id"], ORG, "zz-auto: add a file"), "sending back")
+        publish_ready.add_resource(editor.client, item.id, "zz-auto-second.csv", b"city,total\nPune,1\n")
+        second = ok(review.submit(editor, item), f"resubmitting dataset {item.id}")
+        found = _changes(admin, second["id"], f"dataset {item.id}")["changes"]
+        assert [c["label"] for c in found] == ["File zz-auto-second.csv"], found
+        lines = found[0]["after"].split("\n")
+        assert found[0]["before"] == "" and {"Column city: Format: String", "Column total: Format: Integer"} <= set(lines), found

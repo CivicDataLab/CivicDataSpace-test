@@ -32,8 +32,10 @@ needs_unpublish_api = pytest.mark.deployed_pr(BE_UNPUB_PR)
 needs_unpublish_ui = pytest.mark.deployed_pr(FE_UNPUB_PR, site="HOME_URL_DEV")
 # So did the "what changed since the last review" view.
 BE_CHANGES_PR = "DataSpaceBackend#417"
+BE_FILE_CHANGES_PR = "DataSpaceBackend#418"
 FE_CHANGES_PR = "DataSpaceFrontend#614"
 needs_changes_api = pytest.mark.deployed_pr(BE_CHANGES_PR)
+needs_file_changes_api = pytest.mark.deployed_pr(BE_FILE_CHANGES_PR)
 needs_changes_ui = pytest.mark.deployed_pr(FE_CHANGES_PR, site="HOME_URL_DEV")
 
 ORG, ADMIN, EDITOR = "test_org_5", 5, 4
