@@ -80,10 +80,13 @@ def test_api_func_015_withdraw_send_back_and_unpublish_request(ctx):
 
 
 # ─── Memberships ─────────────────────────────────────────────────────────────
-# Account 3 is the spare: added to account 2's own organisation, which no test
-# uses it in, and removed again. test_org_4/5 (test_api_067) are never touched.
+# Account 3 is the spare, added to "my test org" by its admin, account 1, and
+# removed again: the fenced setup of test_prv_func_210, in an organisation that
+# is no account's dedicated one (the `outsider` fixture counts on account 3
+# having no role in those). api-matrix runs after provider-smoke, so the two
+# never overlap within a run.
 
-SPARE, SPARE_ORG = 3, "test org 2"
+OWNER, SPARE, SPARE_ORG = 1, 3, "my test org"
 ROSTER = "{ userByOrganization { id organizationMemberships { organization { name } role { name } } } }"
 ADD = "mutation($i: AddRemoveUserToOrganizationInput!){ addUserToOrganization(input:$i){ success } }"
 ASSIGN = "mutation($i: AssignOrganizationRoleInput!){ assignOrganizationRole(input:$i){ success } }"
@@ -91,9 +94,9 @@ REMOVE = "mutation($i: AddRemoveUserToOrganizationInput!){ removeUserFromOrganiz
 
 
 def test_api_func_015_member_add_role_and_remove(ctx):
-    owner, spare = ctx["outsider"], account(SPARE)
+    owner, spare = account(OWNER), account(SPARE)
     if review.roles(owner).get(SPARE_ORG) != "admin" or SPARE_ORG in review.roles(spare):
-        pytest.skip(f"needs account {OUTSIDER} as admin of {SPARE_ORG!r} and account {SPARE} outside it")
+        pytest.skip(f"needs account {OWNER} as admin of {SPARE_ORG!r} and account {SPARE} outside it")
     slug, member = owner.org_slug(SPARE_ORG), str(user_id(spare))
     role = {r["name"]: r["id"] for r in ok(owner.gql("{ roles { id name } }"), "roles")}
 
