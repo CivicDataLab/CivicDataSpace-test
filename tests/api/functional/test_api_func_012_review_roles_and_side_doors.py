@@ -150,7 +150,8 @@ def _file(api, item):
 def _access_model(api, item):
     return api.gql("mutation($i: AccessModelInput!){ createAccessModel(accessModelInput:$i){ __typename "
                    "... on OperationInfo { messages { message } } } }",
-                   {"i": {"dataset": item.id, "name": review.title(), "type": "PUBLIC", "resources": []}})
+                   {"i": {"dataset": item.id, "name": review.title(), "description": "zz-auto access model",
+                          "type": "PUBLIC", "resources": []}})
 
 
 def _block(api, item):
