@@ -59,7 +59,9 @@ def test_prv_func_215a_dashboard_is_saved_and_replaced(builder, provider_api):
     assert rows[0][0] == dash_id, f"use case {uc_id}: a second save added dashboard {rows[0][0]} instead of updating {dash_id}"
 
     page.reload()
-    assert page.dashboard_value() == second, f"use case {uc_id}: Dashboard URL reads {page.dashboard_value()!r} after a reload"
+    # the input is there before the saved dashboard has loaded into it
+    page.wait_with_timeout(30).until(lambda d: page.dashboard_value() == second,
+                                     message=f"use case {uc_id}: Dashboard URL never read {second} after a reload")
 
 
 def test_prv_func_215b_refused_host_saves_nothing(builder, provider_api):
