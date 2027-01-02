@@ -18,6 +18,7 @@ import pytest
 from tests.api import collaborative_links as links
 from tests.api.publications import gql
 from tests.api.publish_ready import make_collaborative_publishable, make_use_case_publishable
+from tests.api.review import review_flow_live
 
 pytestmark = [pytest.mark.api, pytest.mark.smoke]
 
@@ -82,7 +83,9 @@ def record(request, owner):
 def assert_refused(body, kind, what):
     noun = KINDS[kind][3]
     messages = [e.get("message") for e in body.get("errors") or []]
-    assert messages == [f"You don't have permission to change this {noun}"] and body.get("data") is None, (
+    # The second wording comes with the review flow (test_api_func_011).
+    expected = (f"You don't have permission to change this {noun}", "You don't have permission to publish or unpublish this")
+    assert len(messages) == 1 and messages[0].startswith(expected) and body.get("data") is None, (
         f"{what} was not refused: {body}")
 
 
@@ -108,9 +111,17 @@ def test_api_170b_caller_without_change_rights_cannot_unpublish(owner, callers, 
 
 @pytest.mark.parametrize("kind", list(KINDS))
 def test_api_170c_editor_publishes_and_unpublishes(owner, kind):
+    """Refused both ways once the review flow is deployed; before that, an editor may."""
     admin = links.account(EDITOR_ORG_ADMIN)
     record_id = ready_draft(admin, kind, EDITOR_ORG)
     try:
+        if review_flow_live(owner):
+            assert_refused(switch(owner, kind, "publish", record_id), kind, f"editor publishing {kind} {record_id}")
+            assert status(admin, kind, record_id) == "DRAFT", f"an editor published {kind} {record_id}"
+            assert not switch(admin, kind, "publish", record_id).get("errors")
+            assert_refused(switch(owner, kind, "unpublish", record_id), kind, f"editor unpublishing {kind} {record_id}")
+            assert status(admin, kind, record_id) == "PUBLISHED", f"an editor unpublished {kind} {record_id}"
+            return
         for verb, expected in (("publish", "PUBLISHED"), ("unpublish", "DRAFT")):
             body = switch(owner, kind, verb, record_id)
             assert not body.get("errors"), f"editor {verb} of {kind} {record_id} was refused: {body}"

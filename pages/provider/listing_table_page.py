@@ -2,6 +2,7 @@
 
 import re
 
+from selenium.webdriver.support.ui import WebDriverWait
 from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
@@ -9,6 +10,11 @@ from selenium.webdriver.support import expected_conditions as EC
 
 from locators.provider.listing_table_locators import ListingTableLocators as L
 from pages.base_page import BasePage
+
+
+# A review badge stands where the row's status stood.
+BADGES = {"Draft": "Draft", "In review": "Draft", "Changes requested": "Draft",
+          "Published": "Published", "Unpublish requested": "Published"}
 
 
 class ListingTablePage(BasePage):
@@ -83,7 +89,7 @@ class ListingTablePage(BasePage):
             for row in self.driver.find_elements(*L.ROWS):
                 title = row.find_element(By.XPATH, L.ROW_TITLE).get_attribute("title")
                 cells = [c.text.strip() for c in row.find_elements(By.XPATH, L.ROW_CELLS)]
-                status = next((c for c in cells if c in ("Draft", "Published")), None)
+                status = next((BADGES[c] for c in cells if c in BADGES), None)
                 out.append({"title": title, "status": status})
             return out
         except StaleElementReferenceException:  # the table re-rendered while reading
@@ -113,7 +119,9 @@ class ListingTablePage(BasePage):
             rows = read()
             return (rows,) if predicate(rows) else False  # an empty list would read as "not yet"
 
-        return self.wait_with_timeout(30).until(check, message=message)[0]
+        # a re-render can drop a row between finding it and reading it
+        return WebDriverWait(self.driver, 30, ignored_exceptions=(StaleElementReferenceException,)).until(
+            check, message=message)[0]
 
     def empty_message(self) -> str:
         return self.wait_with_timeout(30).until(
@@ -177,11 +185,21 @@ class ListingTablePage(BasePage):
 
     # ─── Row actions and their confirm dialog ────────────────────────────────
 
-    def row_buttons(self, title: str) -> list[str]:
-        """The labels of a row's action buttons ('Edit Foo', 'Unpublish', 'Delete'), read from their text."""
+    def row_buttons(self, title: str, wait: int = 20) -> list[str]:
+        """The labels of a row's action buttons ('Edit Foo', 'Unpublish', 'Delete'), read from their text.
+
+        A published organisation row gets its buttons only once the page knows who may publish, so
+        wait up to `wait` seconds for the first one; 0 reads what is there now.
+        """
         row = (By.XPATH, L.ROW_BY_TITLE.format(title=title))
         self.wait_with_timeout(20).until(EC.visibility_of_element_located(row), message=f"No row titled {title!r}")
-        return [b.get_attribute("textContent").strip() for b in self.driver.find_elements(By.XPATH, L.ROW_BY_TITLE.format(title=title) + "//td[last()]//button")]
+        buttons = (By.XPATH, L.ROW_BY_TITLE.format(title=title) + "//td[last()]//button")
+        if wait:
+            try:
+                self.wait_with_timeout(wait).until(lambda d: self.present_now(buttons))
+            except TimeoutException:
+                return []
+        return [b.get_attribute("textContent").strip() for b in self.present_now(buttons)]
 
     def toast_shown(self, text: str, timeout: int = 10) -> bool:
         try:
@@ -191,11 +209,11 @@ class ListingTablePage(BasePage):
             return False
 
     def row_action(self, title: str, action: str) -> "ListingTablePage":
-        """Click a row's 'Edit', 'Unpublish' or 'Delete' button."""
+        """Click a row's 'Edit', 'Unpublish', 'Delete' or 'Request unpublish' button (the last opens a note dialog)."""
         row = (By.XPATH, L.ROW_BY_TITLE.format(title=title))
         button = (By.XPATH, L.ROW_BY_TITLE.format(title=title) + "//button[starts-with(normalize-space(.),'%s')]" % action)
         self.wait_with_timeout(20).until(EC.visibility_of_element_located(row), message=f"No row titled {title!r}")
-        self.click_until(button, EC.visibility_of_element_located(L.DIALOG) if action != "Edit" else (lambda d: "/edit" in d.current_url),
+        self.click_until(button, EC.any_of(EC.visibility_of_element_located(L.DIALOG), EC.visibility_of_element_located((By.XPATH, "//*[@role='dialog']//textarea"))) if action != "Edit" else (lambda d: "/edit" in d.current_url),
                          message=f"'{action}' on {title!r} had no effect")
         return self
 

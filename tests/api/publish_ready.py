@@ -12,7 +12,7 @@ PNG_1PX = bytes.fromhex(
     "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
     "1f15c4890000000d49444154789c6360000002000100e221bc330000000049454e44ae426082"
 )
-SUMMARY_BLOCKS = json.dumps({"version": 1, "blocks": [{"type": "text", "html": "<p>qa-matrix publish check</p>"}]})
+SUMMARY_BLOCKS = json.dumps({"version": 1, "blocks": [{"id": "qa-1", "type": "text", "html": "<p>qa-matrix publish check</p>"}]})
 
 
 def _ok(body, field):
@@ -44,9 +44,9 @@ def public_dataset_id(client):
     return results[0]["id"]
 
 
-def add_resource(client, dataset_id):
+def add_resource(client, dataset_id, name="qa.csv", content=b"a,b\n1,2\n"):
     _ok(_upload(client, "mutation($i: CreateFileResourceInput!){ createFileResources(fileResourceInput:$i){ id } }",
-                {"i": {"dataset": dataset_id, "files": [None]}}, "variables.i.files.0", "qa.csv", b"a,b\n1,2\n"),
+                {"i": {"dataset": dataset_id, "files": [None]}}, "variables.i.files.0", name, content),
         "createFileResources")
 
 

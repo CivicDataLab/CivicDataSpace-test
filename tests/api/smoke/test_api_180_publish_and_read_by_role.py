@@ -1,8 +1,9 @@
 # tests/api/smoke/test_api_180_publish_and_read_by_role.py
 #
 # Publishing, unpublishing and reading an organisation's draft events and publications,
-# by role. Publishing needs the admin, editor or owner role (PUBLICATION_MANAGER_ROLE_NAMES
-# in authorization/permissions.py); reading a draft needs any role in the organisation.
+# by role. Publishing needs the admin or owner role; an editor submits for review
+# instead (test_api_func_011), and could publish only before that was deployed.
+# Reading a draft needs any role in the organisation.
 # The org's admin makes a complete draft, so a refusal can only come from the role check.
 # Accounts and roles as in api_056. Every record is deleted by the admin at teardown.
 
@@ -10,6 +11,7 @@ import uuid
 
 import pytest
 
+from tests.api.review import assert_refused, review_flow_live
 from tests.api.smoke.test_api_056_org_role_matrix import ROLES, accounts  # noqa: F401 (fixture)
 
 pytestmark = [pytest.mark.api, pytest.mark.smoke]
@@ -86,6 +88,14 @@ def test_api_180_publish_and_unpublish_follow_the_role(accounts, kind, role):
     who = f"account {slot} ({role} of {org})"
     rid = _complete_draft(admin, kind, org)
     try:
+        if role == "editor" and review_flow_live(caller):
+            send = lambda action: caller.gql(KINDS[kind][action], {"id": rid}, caller._owner(org))
+            assert_refused(send("publish"), f"{who} publishing {kind} {rid}")
+            assert _status(admin, kind, rid) == "DRAFT", f"{who} published {kind} {rid}"
+            assert _try(admin, kind, "publish", rid, org)["success"], f"the admin could not publish {kind} {rid}"
+            assert_refused(send("unpublish"), f"{who} unpublishing {kind} {rid}")
+            assert _status(admin, kind, rid) == "PUBLISHED", f"{who} unpublished {kind} {rid}"
+            return
         _check(_try(caller, kind, "publish", rid, org), MAY_PUBLISH[role], kind, who, "publish", rid)
         want = "PUBLISHED" if MAY_PUBLISH[role] else "DRAFT"
         assert _status(admin, kind, rid) == want, f"{kind} {rid} is not {want} after {who} tried to publish it"
