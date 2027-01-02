@@ -79,11 +79,12 @@ class ActivityPage(ListingTablePage):
                                                 message="'Download CSV' built no file")
 
     def sideways_overflow(self) -> int:
-        """Pixels the page, or anything around the table, can be scrolled sideways."""
+        """Pixels the page, or anything around the table, can be scrolled sideways.
+        The table's own scroll container is meant to scroll on a phone."""
         # The dashboard's column scrolls by itself, so the document alone would never show an overflow.
         return self.driver.execute_script(
             "let most = document.documentElement.scrollWidth - window.innerWidth;"
             "for (let el = document.querySelector('main table'); el; el = el.parentElement)"
-            "  if (['auto', 'scroll'].includes(getComputedStyle(el).overflowX))"
+            "  if (!String(el.className).includes('DataTable') && ['auto', 'scroll'].includes(getComputedStyle(el).overflowX))"
             "    most = Math.max(most, el.scrollWidth - el.clientWidth);"
             "return most;")
