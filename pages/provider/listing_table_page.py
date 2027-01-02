@@ -2,6 +2,7 @@
 
 import re
 
+from selenium.webdriver.support.ui import WebDriverWait
 from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
@@ -118,7 +119,9 @@ class ListingTablePage(BasePage):
             rows = read()
             return (rows,) if predicate(rows) else False  # an empty list would read as "not yet"
 
-        return self.wait_with_timeout(30).until(check, message=message)[0]
+        # a re-render can drop a row between finding it and reading it
+        return WebDriverWait(self.driver, 30, ignored_exceptions=(StaleElementReferenceException,)).until(
+            check, message=message)[0]
 
     def empty_message(self) -> str:
         return self.wait_with_timeout(30).until(
