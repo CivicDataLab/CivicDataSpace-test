@@ -183,7 +183,12 @@ def test_api_func_015_filters_paging_members_and_csv(ctx):
 
         # Each filter alone, then combined.
         mine = find(memberId=ids["editor"])["items"]
-        assert {"CREATE", "SUBMIT"} <= {r["action"] for r in mine}, mine
+        assert {"EDIT", "SUBMIT"} <= {r["action"] for r in mine}, mine
+        # The creation keeps the name the event had then, so a search by the later
+        # name does not find it.
+        created = [r["action"] for r in log.page(admin, slug, memberId=ids["editor"], itemTypes=["EVENT"])["items"]
+                   if r["itemId"] == str(item.id)]
+        assert "CREATE" in created, created
         assert all(r["memberId"] == ids["editor"] for r in mine), mine
         assert [r["action"] for r in find(actions=["SUBMIT"])["items"]] == ["SUBMIT"]
         assert {r["action"] for r in find(actions=["SUBMIT", "APPROVE"])["items"]} == {"SUBMIT", "APPROVE"}
