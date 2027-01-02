@@ -83,7 +83,7 @@ class ActivityPage(ListingTablePage):
         The table's own scroll container is meant to scroll on a phone."""
         # The dashboard's column scrolls by itself, so the document alone would never show an overflow.
         return self.driver.execute_script(
-            "let most = document.documentElement.scrollWidth - window.innerWidth;"
+            "let most = document.documentElement.scrollWidth - document.documentElement.clientWidth;"
             "for (let el = document.querySelector('main table'); el; el = el.parentElement)"
             "  if (!String(el.className).includes('DataTable') && ['auto', 'scroll'].includes(getComputedStyle(el).overflowX))"
             "    most = Math.max(most, el.scrollWidth - el.clientWidth);"

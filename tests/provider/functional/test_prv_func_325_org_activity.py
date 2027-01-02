@@ -69,9 +69,10 @@ def test_prv_func_325a_admin_reads_filters_and_downloads(driver, base_url, team,
         lines = content.lstrip("\ufeff").strip().splitlines()
         assert len(lines) == 2 and title in lines[1], f"the file does not hold the filtered row: {content}"
 
-        # Emulated: a Chrome window cannot be made this narrow.
+        # Emulated: a Chrome window cannot be made this narrow. As a phone, so that on Linux no
+        # desktop scrollbar takes width from the page.
         driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride",
-                               {"width": 360, "height": 800, "deviceScaleFactor": 1, "mobile": False})
+                               {"width": 360, "height": 800, "deviceScaleFactor": 1, "mobile": True})
         try:
             page.wait.until(lambda d: d.execute_script("return window.innerWidth") == 360,
                             message="The page never became 360px wide")
