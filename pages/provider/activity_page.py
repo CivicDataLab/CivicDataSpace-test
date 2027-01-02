@@ -88,3 +88,12 @@ class ActivityPage(ListingTablePage):
             "  if (!String(el.className).includes('DataTable') && ['auto', 'scroll'].includes(getComputedStyle(el).overflowX))"
             "    most = Math.max(most, el.scrollWidth - el.clientWidth);"
             "return most;")
+
+    def past_the_edge(self) -> list:
+        """The elements that reach past the right edge, to name what overflowed."""
+        return self.driver.execute_script(
+            "const edge = document.documentElement.clientWidth;"
+            "return [...document.querySelectorAll('body *')]"
+            "  .filter(e => e.getBoundingClientRect().right > edge + 1 && !e.closest('[class*=ScrollContainer]'))"
+            "  .slice(0, 8).map(e => e.tagName + '.' + String(e.className).slice(0, 60)"
+            "    + ' right=' + Math.round(e.getBoundingClientRect().right) + '/' + edge);")
